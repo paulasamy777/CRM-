@@ -3,7 +3,7 @@
 import { Menu as MenuIcon } from "lucide-react";
 import { useState } from "react";
 import { IconButton, Sheet } from "@/components/ui";
-import { Brand, NavList, UserBadge } from "./Sidebar";
+import { Brand, NavList, SidebarFooter } from "./Sidebar";
 
 /** Below 1024px: a bar with the menu, which opens the same navigation in a drawer. */
 export function MobileBar() {
@@ -17,7 +17,7 @@ export function MobileBar() {
       <div className="min-w-0 flex-1">
         <Brand compact />
       </div>
-      <Sheet side="left" open={open} onOpenChange={setOpen} title="Menu" footer={<UserBadge />} className="bg-panel">
+      <Sheet side="left" open={open} onOpenChange={setOpen} title="Menu" footer={<SidebarFooter />} className="bg-panel">
         <NavList onNavigate={close} />
       </Sheet>
     </header>

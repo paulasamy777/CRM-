@@ -12,3 +12,16 @@ test("the phone drawer opens, moves to a page and closes", async ({ page }) => {
   await expect(drawer).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Bookings" })).toBeVisible();
 });
+
+test("the chosen theme stays after a reload, from the first paint", async ({ page }) => {
+  await open(page, "/today");
+  await page.getByRole("radio", { name: "Dark theme" }).click();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  const response = await page.reload();
+  expect(await response?.text()).toContain('data-theme="dark"');
+  await expect(page.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+  await expectNoAxeErrors(page);
+  await page.getByRole("radio", { name: "System theme" }).click();
+  await expect(html).not.toHaveAttribute("data-theme");
+});
