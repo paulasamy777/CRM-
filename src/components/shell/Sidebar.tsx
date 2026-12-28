@@ -9,6 +9,7 @@ import { useSession } from "@/lib/auth/SessionProvider";
 import { cn } from "@/lib/cn";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
+import { ThemeToggle } from "./ThemeToggle";
 import { isActive, visibleNav, type NavItem } from "./nav";
 
 export function Brand({ compact = false }: { compact?: boolean }) {
@@ -89,10 +90,10 @@ export function initials(name: string): string {
   return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
 }
 
-export function UserBadge() {
+function UserBadge() {
   const { user } = useSession();
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-2.5">
       <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">
         {initials(user.name)}
       </span>
@@ -100,6 +101,15 @@ export function UserBadge() {
         <span className="block truncate text-[15px] font-medium">{user.name}</span>
         <span className="block truncate text-sm text-muted">{user.roleName}</span>
       </span>
+    </div>
+  );
+}
+
+export function SidebarFooter() {
+  return (
+    <div className="flex w-full items-center justify-between gap-2">
+      <UserBadge />
+      <ThemeToggle />
     </div>
   );
 }
@@ -114,7 +124,7 @@ export function Sidebar() {
         <NavList />
       </div>
       <div className="border-t border-line px-4 py-3">
-        <UserBadge />
+        <SidebarFooter />
       </div>
     </aside>
   );
