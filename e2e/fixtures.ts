@@ -38,7 +38,17 @@ export async function expectFits(page: Page) {
 }
 
 /** Fails a test when the page throws or logs an error. */
-export const test = base.extend<{ allowedErrors: RegExp[]; noErrors: void }>({
+export const test = base.extend<{ allowedErrors: RegExp[]; noErrors: void; role: "admin" | "staff" | "manager" | null; signedIn: void }>({
+  /** Who is signed in when the test starts. null shows the sign-in page. */
+  role: ["admin", { option: true }],
+  signedIn: [
+    async ({ context, baseURL, role }, run) => {
+      const ids = { admin: "usr-mariam", staff: "usr-karim", manager: "usr-salma" };
+      if (role) await context.addCookies([{ name: "tripit_mock_user", value: ids[role], url: baseURL }]);
+      await run();
+    },
+    { auto: true },
+  ],
   /** For tests that cause an error on purpose. */
   allowedErrors: [[], { option: true }],
   noErrors: [

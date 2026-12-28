@@ -1,5 +1,6 @@
 import { ApiError } from "../errors";
 import { PAGE_SIZE, type ListParams, type Page } from "../list";
+import { currentMockUserId } from "./cookie";
 
 /**
  * Open any page in mock mode with ?mock=slow, empty, error or forbidden to see that state.
@@ -14,10 +15,11 @@ export const isEmptyScenario = () => scenario() === "empty";
 const inTests = process.env.NODE_ENV === "test";
 
 /** Runs a mock endpoint with the delay and the failures a real one has. */
-export async function respond<T>(work: () => T, options: { write?: boolean; signal?: AbortSignal } = {}): Promise<T> {
+export async function respond<T>(work: () => T, options: { write?: boolean; /** Works without a session. */ open?: boolean; signal?: AbortSignal } = {}): Promise<T> {
   const current = scenario();
   if (!inTests) await new Promise((resolve) => setTimeout(resolve, current === "slow" ? 4_000 : options.write ? 450 : 200));
   options.signal?.throwIfAborted();
+  if (!inTests && !options.open && !currentMockUserId()) throw new ApiError(401, "signed_out", "Please sign in again.");
   if (current === "error" && !options.write) throw new ApiError(500, "server_error", "The server had a problem. Please try again.");
   if (current === "forbidden") throw new ApiError(403, "forbidden", "You do not have access to this.");
   if (current === "conflict" && options.write) {

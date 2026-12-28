@@ -1,15 +1,16 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CommandMenuProvider } from "@/components/shell/CommandMenu";
 import { MobileBar } from "@/components/shell/MobileBar";
 import { Sidebar } from "@/components/shell/Sidebar";
+import { PATH_HEADER, signInHref } from "@/lib/auth/next";
 import { getStaffSession } from "@/lib/auth/session";
 import { SessionProvider } from "@/lib/auth/SessionProvider";
-import { routes } from "@/lib/routes";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await getStaffSession();
-  if (!session) redirect(routes.signIn);
+  if (!session) redirect(signInHref((await headers()).get(PATH_HEADER)));
   return (
     <SessionProvider session={session}>
       <a

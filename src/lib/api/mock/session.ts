@@ -2,11 +2,10 @@ import type { PermissionKey } from "../../auth/permissions";
 import { PERMISSIONS } from "../../auth/permissions";
 import type { AdminApi } from "../http";
 import type { Preferences, StaffSession } from "../schemas/session";
+import { currentMockUserId, MOCK_SESSION_COOKIE } from "./cookie";
 import { db } from "./db";
 import { invalid, respond } from "./runtime";
 
-/** Holds the id of the signed-in mock user. Mock mode only: the real session cookie is HttpOnly. */
-export const MOCK_SESSION_COOKIE = "tripit_mock_user";
 export const MOCK_PASSWORD = "tripit-demo";
 
 const STAFF: PermissionKey[] = [
@@ -55,14 +54,6 @@ export const mockStaff: StaffSession[] = [
 
 export const findMockStaff = (id: string | undefined) => mockStaff.find((staff) => staff.user.id === id) ?? null;
 
-export function currentMockUserId(): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  return document.cookie
-    .split("; ")
-    .find((cookie) => cookie.startsWith(`${MOCK_SESSION_COOKIE}=`))
-    ?.split("=")[1];
-}
-
 /** The signed-in mock user. Falls back to the admin in tests, where there is no cookie. */
 export const currentMockStaff = () => findMockStaff(currentMockUserId()) ?? mockStaff[0];
 
@@ -77,7 +68,7 @@ export const sessionMock: AdminApi["session"] = {
         document.cookie = `${MOCK_SESSION_COOKIE}=${staff.user.id}; path=/; samesite=lax`;
         return undefined;
       },
-      { write: true },
+      { write: true, open: true },
     ),
   signOut: () =>
     respond(
