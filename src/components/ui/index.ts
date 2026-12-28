@@ -10,3 +10,4 @@ export { Dialog, Sheet } from "./Dialog";
 export { Menu, MenuItem, MenuLabel, MenuSeparator, Popover, Tooltip } from "./Popover";
 export { toast, Toaster } from "./Toaster";
 export { DateInput, DateTimeInput, MoneyInput, NumberInput, PercentInput } from "./ValueInputs";
+export { Chip, type Tone } from "./Chip";

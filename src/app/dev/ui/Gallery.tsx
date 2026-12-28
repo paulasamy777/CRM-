@@ -29,6 +29,9 @@ import {
   toast,
   Tooltip,
 } from "@/components/ui";
+import { EmptyState, ErrorState, NoAccess, SkeletonRows } from "@/components/feedback";
+import { StatusChip } from "@/components/status/StatusChip";
+import { statuses, type StatusKind, type StatusOf } from "@/components/status/statuses";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -161,6 +164,23 @@ export function Gallery() {
         <Sheet open={panel === "sheet"} onOpenChange={close} title="Filters">
           Filters go here.
         </Sheet>
+      </Section>
+
+      <Section title="Statuses">
+        {(Object.keys(statuses) as StatusKind[]).map((kind) => (
+          <div key={kind} className="flex flex-wrap gap-2">
+            {(Object.keys(statuses[kind]) as StatusOf<typeof kind>[]).map((status) => (
+              <StatusChip key={status} kind={kind} status={status} />
+            ))}
+          </div>
+        ))}
+      </Section>
+
+      <Section title="Page states">
+        <SkeletonRows rows={2} />
+        <EmptyState title="No bookings yet" description="They appear here as soon as a family books." />
+        <ErrorState error={null} what="the bookings" onRetry={() => undefined} />
+        <NoAccess />
       </Section>
 
       <Section title="Tabs">
