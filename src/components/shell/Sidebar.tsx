@@ -11,16 +11,16 @@ import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { isActive, visibleNav, type NavItem } from "./nav";
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href={routes.today} className="flex items-center gap-3 rounded-control">
+    <Link href={routes.today} className="flex w-fit items-center gap-3 rounded-control">
       {/* The real logo is yellow on transparent, so it sits on the brand ink in both themes (UX-05). */}
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand p-1.5">
+      <span className={cn("flex shrink-0 items-center justify-center rounded-control bg-brand p-1.5", compact ? "size-9" : "size-10")}>
         <Image src="/images/tripit-logo.png" alt="" width={28} height={30} priority />
       </span>
       <span className="leading-tight">
         <span className="block font-semibold">TripIt</span>
-        <span className="block text-sm text-muted">Back office</span>
+        {compact ? null : <span className="block text-sm text-muted">Back office</span>}
       </span>
     </Link>
   );
