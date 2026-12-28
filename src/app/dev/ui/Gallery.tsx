@@ -8,12 +8,16 @@ import {
   CardHeader,
   Checkbox,
   ConfirmDialog,
+  DateInput,
+  DateTimeInput,
   Dialog,
   IconButton,
   Input,
   Menu,
   MenuItem,
   MenuSeparator,
+  MoneyInput,
+  PercentInput,
   Popover,
   RadioCards,
   Segmented,
@@ -37,6 +41,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function Gallery() {
   const [checked, setChecked] = useState(true);
+  const [price, setPrice] = useState<number | null>(1_450_000);
+  const [percent, setPercent] = useState<number | null>(50);
+  const [date, setDate] = useState<string | null>("2027-03-12");
+  const [closes, setCloses] = useState<string | null>("2027-02-20T23:59:00+02:00");
   const [on, setOn] = useState(true);
   const [who, setWho] = useState<"mine" | "everyone">("mine");
   const [panel, setPanel] = useState<"dialog" | "confirm" | "sheet" | null>(null);
@@ -68,7 +76,10 @@ export function Gallery() {
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Trip name" placeholder="Fayoum Desert Escape" />
           <Input label="Search" hideLabel type="search" placeholder="Search students or parents" prefix={<Search />} />
-          <Input label="Price per student" prefix="EGP" defaultValue="14,500" hint="Face price, before any discount" />
+          <MoneyInput label="Price per student" value={price} onValueChange={setPrice} hint="Face price, before any discount" />
+          <PercentInput label="Refund" value={percent} onValueChange={setPercent} />
+          <DateInput label="Departure" value={date} onValueChange={setDate} />
+          <DateTimeInput label="Booking closes" value={closes} onValueChange={setCloses} />
           <Input label="Coordinator email" defaultValue="mona@" error="Enter a full email address" />
           <Select
             label="Destination"
