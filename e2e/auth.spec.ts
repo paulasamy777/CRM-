@@ -51,3 +51,21 @@ test("a session that ends goes to sign-in once", async ({ page, context }) => {
   await page.keyboard.type("farida");
   await expect(page).toHaveURL("/sign-in?next=%2Fschools");
 });
+
+test.describe("a trip manager", () => {
+  test.use({ role: "manager" });
+
+  test("sees only their pages, and typing another address does not open it", async ({ page }) => {
+    await open(page, "/today");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Rooms" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Payments" })).toHaveCount(0);
+    await expect(nav.getByRole("heading", { name: "Admin" })).toHaveCount(0);
+    for (const path of ["/payments", "/roles"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL("/no-access");
+      await expect(page.getByRole("heading", { name: "You do not have access to this" })).toBeVisible();
+    }
+    await expectNoAxeErrors(page);
+  });
+});
