@@ -111,7 +111,7 @@ export function TaskList() {
                           <p className="font-medium break-words">{task.title}</p>
                           <p className="text-sm break-words text-muted">{task.detail}</p>
                         </div>
-                        <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full max-sm:justify-between">
                           {due.tone ? <Chip tone={due.tone}>{due.text}</Chip> : <span className="text-sm text-muted">{due.text}</span>}
                           <span className="flex justify-end sm:w-36">
                             {"href" in action ? (
