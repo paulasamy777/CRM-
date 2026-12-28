@@ -71,6 +71,7 @@ export function BookingsTable() {
   const options = useQuery({ queryKey: queryKeys.bookings.options, queryFn: ({ signal }) => api.bookings.options(signal), staleTime: 300_000 });
   return (
     <DataTable
+      id="bookings"
       label="Bookings"
       columns={bookingColumns}
       list={list}

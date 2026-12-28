@@ -9,6 +9,8 @@ export const PAGE_SIZES = [50, 100, 200];
 const base = {
   q: parseAsString.withDefault(""),
   view: parseAsString.withDefault(""),
+  /** The id of a saved view. */
+  saved: parseAsString.withDefault(""),
   sort: parseAsString.withDefault(""),
   page: parseAsInteger.withDefault(1),
   size: parseAsInteger.withDefault(PAGE_SIZE),
@@ -37,8 +39,17 @@ export function useListState(keys: readonly string[], defaults: { sort?: string;
   type Patch = Partial<Record<string, string | string[] | number | null>>;
   const set = (patch: Patch, history?: "push" | "replace") => void setRaw(patch as Parameters<typeof setRaw>[0], history ? { history } : undefined);
 
+  const cleared = Object.fromEntries(["q", "view", "sort", "page", "saved", ...keys].map((key) => [key, null]));
+  /** What a saved view stores: everything that decides which rows show, and their order. */
+  const query = new URLSearchParams([
+    ...(["q", "view", "sort"] as const).flatMap((key) => (values[key] ? [[key, values[key]]] : [])),
+    ...keys.flatMap((key) => (values[key].length ? [[key, values[key].join(",")]] : [])),
+  ]).toString();
+
   return {
     params,
+    query,
+    saved: values.saved,
     q: values.q,
     view,
     sort,
@@ -47,7 +58,12 @@ export function useListState(keys: readonly string[], defaults: { sort?: string;
     filters,
     /** Every change that alters which rows match goes back to page 1. */
     setQuery: (q: string) => set({ q: q || null, page: null }, "replace"),
-    setView: (next: string) => set({ view: next === (defaults.view ?? "") ? null : next, page: null }),
+    /** Leaving a saved view also leaves its filters. */
+    setView: (next: string) => set({ ...(values.saved ? cleared : {}), view: next === (defaults.view ?? "") ? null : next, page: null }),
+    openSaved: (view: { id: string; query: string }) => {
+      const stored = Object.fromEntries([...new URLSearchParams(view.query)].map(([key, value]) => [key, keys.includes(key) ? value.split(",") : value]));
+      set({ ...cleared, ...Object.fromEntries(Object.entries(stored).filter(([key]) => key in cleared)), saved: view.id });
+    },
     setSort: (next: string) => set({ sort: next === defaults.sort ? null : next, page: null }),
     setFilter: (key: string, next: string[]) => set({ [key]: next.length ? next : null, page: null }),
     setPage: (next: number) => set({ page: next === 1 ? null : next }),

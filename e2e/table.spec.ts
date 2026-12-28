@@ -68,3 +68,70 @@ test.describe("states", () => {
     await expect(page.getByRole("heading", { name: "You do not have access to this" })).toBeVisible();
   });
 });
+
+test("columns can be turned on, moved and resized, and stay that way", async ({ page }) => {
+  await open(page, "/bookings");
+  const headers = () => page.locator("th[data-column]").evaluateAll((cells) => cells.map((cell) => (cell as HTMLElement).dataset.column));
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Parent phone" }).click();
+  await page.getByRole("checkbox", { name: "Room" }).click();
+  await expect.poll(headers).toEqual(["student", "payment", "due", "document", "permission", "phone"]);
+  await expectNoAxeErrors(page);
+
+  // From the keyboard: pick up Due, move it up once, drop it.
+  await page.getByRole("dialog", { name: "Columns" }).getByRole("button", { name: "Move Due" }).focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Space");
+  await expect.poll(headers).toEqual(["student", "due", "payment", "document", "permission", "phone"]);
+  await page.keyboard.press("Escape");
+
+  // With the mouse, in the header.
+  const from = (await page.getByRole("button", { name: "Move ID" }).boundingBox())!;
+  const to = (await page.locator("th[data-column=due]").boundingBox())!;
+  await page.mouse.move(from.x + 5, from.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, from.y + 5, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(headers).toEqual(["student", "document", "due", "payment", "permission", "phone"]);
+
+  const width = async () => Math.round((await page.locator("th[data-column=due]").boundingBox())!.width);
+  const before = await width();
+  await page.getByRole("separator", { name: "Width of Due" }).press("ArrowRight");
+  await expect.poll(width).toBe(before + 16);
+
+  await page.getByRole("button", { name: "Compact rows" }).click();
+  await page.waitForTimeout(700);
+  await page.reload();
+  await expect.poll(headers).toEqual(["student", "document", "due", "payment", "permission", "phone"]);
+  expect(await width()).toBe(before + 16);
+  await expect(page.getByRole("button", { name: "Compact rows" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("button", { name: "Reset to default" }).click();
+  await expect.poll(headers).toEqual(["student", "payment", "due", "document", "permission", "room"]);
+});
+
+test("a view can be saved, opened, changed and deleted", async ({ page }) => {
+  await open(page, "/bookings?payment=overdue&document=rejected");
+  await page.getByRole("button", { name: "Save view" }).click();
+  await page.getByLabel("Name").fill("Overdue, bad ID");
+  await page.keyboard.press("Enter");
+  const tab = page.getByRole("button", { name: "Overdue, bad ID", exact: true });
+  await expect(tab).toHaveAttribute("aria-pressed", "true");
+
+  const rows = page.getByRole("table").locator("tbody tr");
+  await page.getByRole("button", { name: /^All/ }).click();
+  await expect(rows).toHaveCount(50);
+  await expect(page).toHaveURL("/bookings");
+  await tab.click();
+  await expect(rows).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Options for Overdue, bad ID" }).click();
+  await page.getByRole("menuitem", { name: "Delete view" }).click();
+  await page.getByRole("button", { name: "Delete view" }).click();
+  await expect(tab).toHaveCount(0);
+  await expect(rows).toHaveCount(50);
+});

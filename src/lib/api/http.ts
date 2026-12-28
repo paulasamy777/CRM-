@@ -2,6 +2,7 @@ import { toQuery, type ListParams } from "./list";
 import { bookingOptionsSchema, bookingPageSchema } from "./schemas/booking";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
+import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
 import { request } from "./request";
 
@@ -14,6 +15,13 @@ export const httpApi = {
     savePreferences: (input: Partial<Preferences>) =>
       request("/me/preferences", { method: "PATCH", body: input, schema: preferencesSchema }),
     navCounts: (signal?: AbortSignal) => request("/nav-counts", { schema: navCountsSchema, signal }),
+  },
+  savedViews: {
+    list: (table: string, signal?: AbortSignal) => request(`/saved-views?${new URLSearchParams({ table })}`, { schema: savedViewsSchema, signal }),
+    create: (input: SavedViewInput) => request("/saved-views", { method: "POST", body: input, schema: savedViewSchema }),
+    update: (id: string, input: Partial<Pick<SavedViewInput, "query" | "layout">>) =>
+      request(`/saved-views/${id}`, { method: "PATCH", body: input, schema: savedViewSchema }),
+    remove: (id: string) => request(`/saved-views/${id}`, { method: "DELETE", schema: nothing }),
   },
   bookings: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/bookings${toQuery(params)}`, { schema: bookingPageSchema, signal }),
