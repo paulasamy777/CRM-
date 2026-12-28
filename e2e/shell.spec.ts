@@ -36,3 +36,22 @@ test.describe("an unknown address", () => {
     await expect(page).toHaveURL("/today");
   });
 });
+
+test("the command menu finds a booking and opens pages from the keyboard", async ({ page }) => {
+  await open(page, "/today");
+  await page.keyboard.press("Control+k");
+  const menu = page.getByRole("dialog", { name: "Search or jump to" });
+  const box = menu.getByRole("combobox");
+  await expect(box).toBeFocused();
+  await expectNoAxeErrors(page);
+  await box.fill("TP-10452");
+  await expect(menu.getByRole("option", { name: /Farida Ali/ })).toBeVisible();
+  await box.fill("ID rev");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/id-review");
+  await expect(menu).toBeHidden();
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("b");
+  await expect(page).toHaveURL("/bookings");
+});

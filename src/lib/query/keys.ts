@@ -4,5 +4,6 @@
  */
 export const queryKeys = {
   session: ["session"] as const,
+  search: (q: string) => ["search", q] as const,
   navCounts: ["nav-counts"] as const,
 };

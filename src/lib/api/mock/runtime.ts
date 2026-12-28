@@ -54,6 +54,13 @@ interface ListConfig<T> {
 
 const normalize = (text: string) => text.toLowerCase().replace(/[\s+-]/g, "");
 
+/** Finds part of a name, code or phone. 01… and +20… find the same number. */
+export function matches(q: string, texts: (string | null | undefined)[]): boolean {
+  const needle = normalize(q);
+  const local = needle.replace(/^0(?=1\d)/, "20");
+  return texts.some((text) => text && (normalize(text).includes(needle) || normalize(text).includes(local)));
+}
+
 function compare(a: Comparable, b: Comparable): number {
   if (a === b) return 0;
   // Empty values go last.
@@ -67,14 +74,7 @@ export function listRows<T>(all: T[], params: ListParams = {}, config: ListConfi
   let rows = isEmptyScenario() ? [] : all;
   const { q, filters = {}, view, page = 1, pageSize = PAGE_SIZE, from, to } = params;
 
-  if (q && config.search) {
-    const needle = normalize(q);
-    // 01… and +20… find the same number.
-    const local = needle.replace(/^0(?=1\d)/, "20");
-    rows = rows.filter((row) =>
-      config.search!(row).some((text) => text && (normalize(text).includes(needle) || normalize(text).includes(local))),
-    );
-  }
+  if (q && config.search) rows = rows.filter((row) => matches(q, config.search!(row)));
   for (const [name, values] of Object.entries(filters)) {
     const test = config.filters?.[name];
     if (test && values.length) rows = rows.filter((row) => values.some((value) => test(row, value)));

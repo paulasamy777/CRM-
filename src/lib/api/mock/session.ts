@@ -2,6 +2,7 @@ import type { PermissionKey } from "../../auth/permissions";
 import { PERMISSIONS } from "../../auth/permissions";
 import type { AdminApi } from "../http";
 import type { Preferences, StaffSession } from "../schemas/session";
+import { db } from "./db";
 import { invalid, respond } from "./runtime";
 
 /** Holds the id of the signed-in mock user. Mock mode only: the real session cookie is HttpOnly. */
@@ -95,5 +96,5 @@ export const sessionMock: AdminApi["session"] = {
       },
       { write: true },
     ),
-  navCounts: (signal) => respond(() => ({ requests: 4, documents: 6 }), { signal }),
+  navCounts: (signal) => respond(() => ({ requests: 4, documents: db().bookings.filter((booking) => booking.document.status === "submitted").length }), { signal }),
 };
