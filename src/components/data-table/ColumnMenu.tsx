@@ -55,7 +55,7 @@ export function ColumnMenu({ layout }: { layout: MenuLayout }) {
       className="p-2"
       trigger={
         <Button icon={<Columns3 />}>
-          <span className="max-sm:sr-only">Columns</span>
+          <span className="max-sm:sr-only min-[1400px]:max-2xl:sr-only">Columns</span>
         </Button>
       }
     >

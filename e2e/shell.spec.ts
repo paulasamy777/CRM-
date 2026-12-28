@@ -55,3 +55,30 @@ test("the command menu finds a booking and opens pages from the keyboard", async
   await page.keyboard.press("b");
   await expect(page).toHaveURL("/bookings");
 });
+
+test("the date filter follows the person between pages and shows by the title", async ({ page }) => {
+  await open(page, "/bookings");
+  const pages = page.getByRole("navigation", { name: "Pages" });
+  const total = async () => Number((await pages.textContent())?.match(/of (\d+)/)?.[1]);
+  const all = await total();
+  await page.getByRole("button", { name: /^Dates: All time/ }).click();
+  await expect(page.getByRole("grid")).toBeVisible();
+  await expectNoAxeErrors(page);
+  await page.getByRole("button", { name: "30d" }).click();
+  await expect(page).toHaveURL(/range=30d/);
+  const chip = page.getByRole("button", { name: /^Last 30 days Remove/ });
+  await expect(chip).toBeVisible();
+  await expect.poll(total).toBeLessThan(all);
+
+  await page.getByRole("link", { name: "Trips", exact: true }).click();
+  await page.getByRole("link", { name: "Bookings", exact: true }).click();
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect.poll(total).toBe(all);
+
+  // Two days in the calendar, the later one first.
+  await page.getByRole("button", { name: /^Dates: All time/ }).click();
+  await page.getByRole("gridcell").getByText("15", { exact: true }).click();
+  await page.getByRole("gridcell").getByText("3", { exact: true }).click();
+  await expect(page).toHaveURL(/range=\d{4}-\d\d-03\.\.\d{4}-\d\d-15/);
+});
