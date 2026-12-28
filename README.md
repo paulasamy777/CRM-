@@ -1,3 +1,33 @@
 # TripIt CRM
 
-The TripIt operations dashboard (staff only).
+The TripIt operations dashboard, for staff only. Next.js 16, React 19, TypeScript, Tailwind CSS 4.
+
+## Run it
+
+```sh
+npm ci
+npm run dev      # http://localhost:3000
+npm run check    # type check, lint and build, before every pull request
+```
+
+## Where things go
+
+```
+src/
+  app/         routes only: permission check, title, then a feature screen
+  features/    one folder per area. A feature never imports another feature
+  components/  shared UI with no knowledge of any one feature
+  lib/         API client, query keys, auth, formatting
+```
+
+Imports only point downwards: app, features, components, lib. ESLint enforces it.
+
+## Rules
+
+- The server decides prices, late fees, refunds, seats, permissions and allowed actions. The client displays them.
+- Money is an integer number of piastres. It is never shown as paid before the server confirms it.
+- Dates and times are shown in Cairo time.
+- Check a permission key, never a role name.
+- Colors come from tokens that carry the light and dark theme.
+- Spelling is "installment". Yellow always has dark text.
+- Every screen works from 320 px up without sideways scrolling, and has loading, empty and error states.
