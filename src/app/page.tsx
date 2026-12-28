@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { routes } from "@/lib/routes";
+
 export default function HomePage() {
-  return <h1>TripIt CRM</h1>;
+  redirect(routes.today);
 }

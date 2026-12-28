@@ -151,6 +151,8 @@
 }
 
 @theme {
+  /* The TripIt ink. The same in both themes, only behind the logo. */
+  --color-brand: #1a1a18;
   --radius-chip: 7px;
   --radius-control: 10px;
   --radius-card: 14px;
