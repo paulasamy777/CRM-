@@ -2,6 +2,7 @@
 
 import { Menu as MenuIcon, Search } from "lucide-react";
 import { useState } from "react";
+import { GlobalDateFilter } from "@/components/date-range";
 import { IconButton, Sheet } from "@/components/ui";
 import { useCommandMenu } from "./CommandMenu";
 import { Brand, NavList, SidebarFooter } from "./Sidebar";
@@ -23,6 +24,9 @@ export function MobileBar() {
         <Search />
       </IconButton>
       <Sheet side="left" open={open} onOpenChange={setOpen} title="Menu" footer={<SidebarFooter />} className="bg-panel">
+        <div className="mb-4">
+          <GlobalDateFilter />
+        </div>
         <NavList onNavigate={close} />
       </Sheet>
     </header>

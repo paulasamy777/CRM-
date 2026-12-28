@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GlobalDateFilter } from "@/components/date-range";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth/SessionProvider";
 import { cn } from "@/lib/cn";
@@ -101,8 +102,9 @@ export function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel lg:flex">
       <div className="px-4 pt-4 pb-3">
         <Brand />
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col gap-1.5">
           <SearchTrigger />
+          <GlobalDateFilter />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">

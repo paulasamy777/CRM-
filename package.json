@@ -24,7 +24,6 @@
     "@tanstack/react-table": "^9.3.8",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "date-fns": "^4.4.0",
     "geist": "^1.10.0",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",

@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { DataTable, ExportMenu, useListState, type FilterSpec } from "@/components/data-table";
+import { useDateRange } from "@/components/date-range";
 import { api } from "@/lib/api";
 import type { BookingOptions } from "@/lib/api/schemas/booking";
 import { useCan } from "@/lib/auth/Can";
@@ -63,7 +64,8 @@ const buildFilters = (options: BookingOptions | undefined): FilterSpec[] => [
 ];
 
 export function BookingsTable() {
-  const list = useListState(FILTER_KEYS, { sort: "name" });
+  const { params: dates } = useDateRange();
+  const list = useListState(FILTER_KEYS, { sort: "name", dates });
   const query = useQuery({
     queryKey: queryKeys.bookings.list(list.params),
     queryFn: ({ signal }) => api.bookings.list(list.params, signal),
