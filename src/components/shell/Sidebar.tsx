@@ -9,6 +9,7 @@ import { useSession } from "@/lib/auth/SessionProvider";
 import { cn } from "@/lib/cn";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
+import { SearchTrigger } from "./CommandMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { isActive, visibleNav, type NavItem } from "./nav";
 
@@ -119,6 +120,9 @@ export function Sidebar() {
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel lg:flex">
       <div className="px-4 pt-4 pb-3">
         <Brand />
+        <div className="mt-4">
+          <SearchTrigger />
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <NavList />
