@@ -147,7 +147,7 @@
   --color-neutral: var(--neutral);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-line: var(--neutral-line);
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
@@ -171,7 +171,7 @@
     min-height: 100dvh;
     background-color: var(--canvas);
     color: var(--text);
-    font-family: var(--font-sans);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
@@ -188,13 +188,6 @@
     font-size: 17px;
     font-weight: 600;
     letter-spacing: -0.01em;
-  }
-
-  /* UX-10: 16px minimum, so iOS Safari never zooms on focus. */
-  input,
-  select,
-  textarea {
-    font-size: 16px;
   }
 
   button:not(:disabled),
@@ -217,6 +210,13 @@
     background-color: var(--primary);
     color: var(--on-primary);
   }
+}
+
+/* UX-10: always 16px, so iOS Safari never zooms on focus. Outside a layer, so no utility can shrink it. */
+input,
+select,
+textarea {
+  font-size: 16px;
 }
 
 @keyframes fade-in {

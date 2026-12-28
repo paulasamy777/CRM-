@@ -6,11 +6,9 @@ The TripIt operations dashboard, for staff only. Next.js 16, React 19, TypeScrip
 
 ```sh
 npm ci
-npm run dev      # http://localhost:3000, on mock data
+npm run dev      # http://localhost:3000
 npm run check    # type check, lint and build, before every pull request
 ```
-
-Mock data is on by default in development, so no backend is needed. See `.env.example`.
 
 ## Where things go
 

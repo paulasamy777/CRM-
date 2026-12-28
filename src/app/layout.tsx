@@ -1,9 +1,7 @@
+import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
-
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "TripIt CRM", template: "%s · TripIt CRM" },
@@ -16,7 +14,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr" className={geist.variable} suppressHydrationWarning>
+    <html lang="en" dir="ltr" className={GeistSans.variable} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );
