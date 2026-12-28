@@ -1,14 +1,15 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { MOCK_SESSION_COOKIE, findMockStaff, mockStaff } from "../api/mock/session";
+import { MOCK_SESSION_COOKIE } from "../api/mock/cookie";
+import { findMockStaff } from "../api/mock/session";
 import { staffSessionSchema, type StaffSession } from "../api/schemas/session";
 import { USE_MOCK } from "../env";
 
 /** The signed-in staff user, or null. Loaded once per request, however many components ask. */
 export const getStaffSession = cache(async (): Promise<StaffSession | null> => {
   const store = await cookies();
-  if (USE_MOCK) return findMockStaff(store.get(MOCK_SESSION_COOKIE)?.value) ?? mockStaff[0];
+  if (USE_MOCK) return findMockStaff(store.get(MOCK_SESSION_COOKIE)?.value);
 
   const response = await fetch(`${process.env.API_ORIGIN}/api/admin/me`, {
     headers: { cookie: store.toString(), accept: "application/json" },

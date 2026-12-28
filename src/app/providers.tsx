@@ -2,6 +2,7 @@
 
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { loadPage, signInHref } from "@/lib/auth/next";
 import { createQueryClient } from "@/lib/query/client";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -11,10 +12,7 @@ export function Providers({ children }: { children: ReactNode }) {
       if (leaving) return;
       leaving = true;
       created.clear();
-      const here = window.location.pathname + window.location.search;
-      // A full page load, so nothing private stays in memory.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign(`/sign-in?next=${encodeURIComponent(here)}`);
+      loadPage(signInHref(window.location.pathname + window.location.search));
     });
     return created;
   });
