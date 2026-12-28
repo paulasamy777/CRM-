@@ -10,6 +10,8 @@ npm run dev      # http://localhost:3000
 npm run check    # type check, lint and build, before every pull request
 ```
 
+Development uses mock data, so no backend is needed. Add `?mock=slow`, `empty`, `error`, `forbidden` or `conflict` to any address to see that state. See `.env.example` for the settings.
+
 ## Where things go
 
 ```
