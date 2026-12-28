@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pageOf } from "../list";
+import { pageOf, type BulkTarget } from "../list";
 import { isoDate, isoDateTime, personRef, piastres } from "./common";
 
 export const bookingStatusSchema = z.enum(["held", "confirmed", "cancelled", "expired"]);
@@ -65,4 +65,10 @@ export type BookingOptions = z.infer<typeof bookingOptionsSchema>;
 /** Small corrections that need no reason. Money and status have their own endpoints. */
 export interface BookingPatch {
   dietary?: string;
+}
+
+export interface BulkStatusInput {
+  target: BulkTarget;
+  status: BookingStatus;
+  reason: string;
 }

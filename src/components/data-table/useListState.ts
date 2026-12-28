@@ -16,11 +16,13 @@ const base = {
   size: parseAsInteger.withDefault(PAGE_SIZE),
 };
 
+type Dates = Pick<ListParams, "from" | "to">;
+
 /**
  * Search, filters, sort, page and view of a list, all kept in the URL, so refresh, Back and
  * shared links show the same rows (design 6.1). `keys` must be a constant outside the component.
  */
-export function useListState(keys: readonly string[], defaults: { sort?: string; view?: string; /** From the global date filter, on pages that follow it. */ dates?: Pick<ListParams, "from" | "to"> } = {}) {
+export function useListState(keys: readonly string[], defaults: { sort?: string; view?: string; /** From the global date filter, on pages that follow it. */ dates?: Dates | ((filters: Record<string, string[]>) => Dates) } = {}) {
   const parsers = useMemo(
     () => ({ ...base, ...Object.fromEntries(keys.map((key) => [key, parseAsArrayOf(parseAsString).withDefault([])])) }),
     [keys],
@@ -34,7 +36,8 @@ export function useListState(keys: readonly string[], defaults: { sort?: string;
   const sort = values.sort || defaults.sort || "";
   const view = values.view || defaults.view || "";
 
-  const params: ListParams = { q: values.q || undefined, view: view || undefined, sort: sort || undefined, page, pageSize, filters, ...defaults.dates };
+  const dates = typeof defaults.dates === "function" ? defaults.dates(filters) : defaults.dates;
+  const params: ListParams = { q: values.q || undefined, view: view || undefined, sort: sort || undefined, page, pageSize, filters, ...dates };
 
   type Patch = Partial<Record<string, string | string[] | number | null>>;
   const set = (patch: Patch, history?: "push" | "replace") => void setRaw(patch as Parameters<typeof setRaw>[0], history ? { history } : undefined);

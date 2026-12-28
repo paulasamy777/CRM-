@@ -123,7 +123,7 @@ test("a view can be saved, opened, changed and deleted", async ({ page }) => {
   await expect(tab).toHaveAttribute("aria-pressed", "true");
 
   const rows = page.getByRole("table").locator("tbody tr");
-  await page.getByRole("button", { name: /^All/ }).click();
+  await page.getByRole("button", { name: /^All( ·|$)/ }).click();
   await expect(rows).toHaveCount(50);
   await expect(page).toHaveURL("/bookings");
   await tab.click();
