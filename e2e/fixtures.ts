@@ -38,14 +38,16 @@ export async function expectFits(page: Page) {
 }
 
 /** Fails a test when the page throws or logs an error. */
-export const test = base.extend<{ noErrors: void }>({
+export const test = base.extend<{ allowedErrors: RegExp[]; noErrors: void }>({
+  /** For tests that cause an error on purpose. */
+  allowedErrors: [[], { option: true }],
   noErrors: [
-    async ({ page }, run) => {
+    async ({ page, allowedErrors }, run) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
       await run();
-      expect(errors, "errors on the page").toEqual([]);
+      expect(errors.filter((error) => !allowedErrors.some((allowed) => allowed.test(error))), "errors on the page").toEqual([]);
     },
     { auto: true },
   ],
