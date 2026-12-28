@@ -1,7 +1,8 @@
 import { toQuery, type ListParams } from "./list";
-import { bookingOptionsSchema, bookingPageSchema } from "./schemas/booking";
+import { bookingOptionsSchema, bookingPageSchema, type BookingPatch } from "./schemas/booking";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
+import { exportSchema, type ExportInput } from "./schemas/export";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
 import { request } from "./request";
@@ -23,8 +24,15 @@ export const httpApi = {
       request(`/saved-views/${id}`, { method: "PATCH", body: input, schema: savedViewSchema }),
     remove: (id: string) => request(`/saved-views/${id}`, { method: "DELETE", schema: nothing }),
   },
+  exports: {
+    create: ({ kind, format, params, columns, target }: ExportInput) =>
+      target
+        ? request(`/exports/${kind}`, { method: "POST", body: { format, params, columns, target }, schema: exportSchema })
+        : request(`/exports/${kind}${toQuery({ ...params, page: undefined, pageSize: undefined, filters: { ...params.filters, format: [format], columns: columns ?? [] } })}`, { schema: exportSchema }),
+  },
   bookings: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/bookings${toQuery(params)}`, { schema: bookingPageSchema, signal }),
+    update: (id: string, input: BookingPatch) => request(`/bookings/${id}`, { method: "PATCH", body: input, schema: nothing }),
     options: (signal?: AbortSignal) => request("/bookings/options", { schema: bookingOptionsSchema, signal }),
   },
   search: (q: string, signal?: AbortSignal) => request(`/search?${new URLSearchParams({ q })}`, { schema: searchSchema, signal }),

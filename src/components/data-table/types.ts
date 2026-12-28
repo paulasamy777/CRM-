@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { CellEdit } from "./EditableCell";
 
 export interface DataColumn<T> {
   id: string;
@@ -9,6 +10,8 @@ export interface DataColumn<T> {
   /** Starting width in pixels. */
   size?: number;
   align?: "end";
+  /** Lets people change the value in place. Only for facts, never for money received or status. */
+  edit?: CellEdit<T>;
   /** The main column: always on, always first, and fixed while a phone scrolls the table sideways. */
   locked?: boolean;
   /** Off until someone turns it on in Columns. */

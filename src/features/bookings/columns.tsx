@@ -21,7 +21,8 @@ function Payment({ row }: { row: BookingRow }) {
   return <Chip tone={tone}>{label}</Chip>;
 }
 
-export const bookingColumns: DataColumn<BookingRow>[] = [
+/** `saveFood` is left out for people who may only look. */
+export const createBookingColumns = (saveFood?: (row: BookingRow, value: string) => Promise<unknown>): DataColumn<BookingRow>[] => [
   {
     id: "student",
     header: "Student",
@@ -48,5 +49,12 @@ export const bookingColumns: DataColumn<BookingRow>[] = [
   { id: "booked", header: "Booked", sort: "created", size: 110, hidden: true, cell: (row) => formatShortDate(row.createdAt.slice(0, 10)) },
   { id: "phone", header: "Parent phone", size: 150, hidden: true, cell: (row) => formatPhone(row.bookerPhone) },
   { id: "bus", header: "Bus seat", size: 110, hidden: true, cell: (row) => row.busSeat ?? NONE },
-  { id: "food", header: "Food needs", size: 150, hidden: true, cell: (row) => row.dietary ?? NONE },
+  {
+    id: "food",
+    header: "Food needs",
+    size: 200,
+    hidden: true,
+    cell: (row) => row.dietary ?? NONE,
+    edit: saveFood ? { kind: "text", label: (row) => `food needs of ${row.travellerName}`, value: (row) => row.dietary ?? "", save: saveFood } : undefined,
+  },
 ];

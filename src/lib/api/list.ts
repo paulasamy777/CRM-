@@ -17,6 +17,9 @@ export interface ListParams {
   filters?: Record<string, readonly string[]>;
 }
 
+/** Which rows a bulk action is for: chosen ones, or everything that matches a filter. */
+export type BulkTarget = { ids: string[] } | { filter: ListParams };
+
 export const PAGE_SIZE = 50;
 
 export function toQuery(params: ListParams = {}): string {

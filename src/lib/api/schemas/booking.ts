@@ -61,3 +61,8 @@ export const bookingOptionsSchema = z.object({
   nationalities: z.array(z.string()),
 });
 export type BookingOptions = z.infer<typeof bookingOptionsSchema>;
+
+/** Small corrections that need no reason. Money and status have their own endpoints. */
+export interface BookingPatch {
+  dietary?: string;
+}
