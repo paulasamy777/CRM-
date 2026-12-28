@@ -1,12 +1,25 @@
 import { currentMockStaff } from "../session";
 import { now } from "./clock";
 import { seedBookings } from "./bookings";
+import { seedCancellations, seedStaff, seedTasksDone } from "./other";
+import { seedRequests } from "./requests";
 import { schools, seedTrips } from "./trips";
 import type { BookingRecord, FamilyRecord, TripRecord } from "./types";
 
 function createDb() {
   const trips = seedTrips();
-  return { schools: structuredClone(schools), trips, ...seedBookings(trips) };
+  const { bookings, payments, families } = seedBookings(trips);
+  return {
+    schools: structuredClone(schools),
+    trips,
+    bookings,
+    payments,
+    families,
+    requests: seedRequests(),
+    cancellations: seedCancellations(bookings),
+    staff: seedStaff(),
+    tasksDone: seedTasksDone(),
+  };
 }
 export type Db = ReturnType<typeof createDb>;
 
@@ -36,3 +49,5 @@ export function addHistory(booking: BookingRecord, entry: { action: string; befo
   booking.history.push({ id: newId("his"), at: now(), by: currentMockStaff().user.name, before: null, after: null, reason: null, ...entry });
 }
 export type * from "./types";
+export type { RequestRecord } from "./requests";
+export type { CancellationRecord, StaffRecord } from "./other";

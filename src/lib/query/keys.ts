@@ -9,6 +9,12 @@ export const queryKeys = {
   preferences: ["preferences"] as const,
   savedViews: (table: string) => ["saved-views", table] as const,
   search: (q: string) => ["search", q] as const,
+  overview: {
+    all: ["overview"] as const,
+    tasks: (scope: string) => ["overview", "tasks", scope] as const,
+    figures: (dates: object) => ["overview", "figures", dates] as const,
+  },
+  reminder: (input: object) => ["reminder", input] as const,
   bookings: {
     all: ["bookings"] as const,
     lists: ["bookings", "list"] as const,

@@ -87,5 +87,5 @@ export const sessionMock: AdminApi["session"] = {
       },
       { write: true },
     ),
-  navCounts: (signal) => respond(() => ({ requests: 4, documents: db().bookings.filter((booking) => booking.document.status === "submitted").length }), { signal }),
+  navCounts: (signal) => respond(() => ({ requests: db().requests.filter((request) => request.stage === "new").length, documents: db().bookings.filter((booking) => booking.document.status === "submitted").length }), { signal }),
 };

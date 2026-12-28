@@ -1,8 +1,11 @@
 import { toQuery, type ListParams } from "./list";
 import { bookingOptionsSchema, bookingPageSchema, type BookingPatch } from "./schemas/booking";
+import { bulkResultSchema } from "./schemas/bulk";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
 import { exportSchema, type ExportInput } from "./schemas/export";
+import { overviewSchema, tasksSchema, type TaskScope } from "./schemas/overview";
+import { reminderPreviewSchema, type ReminderInput } from "./schemas/reminder";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
 import { request } from "./request";
@@ -16,6 +19,16 @@ export const httpApi = {
     savePreferences: (input: Partial<Preferences>) =>
       request("/me/preferences", { method: "PATCH", body: input, schema: preferencesSchema }),
     navCounts: (signal?: AbortSignal) => request("/nav-counts", { schema: navCountsSchema, signal }),
+  },
+  overview: {
+    /** Tasks never follow the date filter, so waiting work is never hidden (design 8.2). */
+    tasks: (scope: TaskScope, signal?: AbortSignal) => request(`/tasks?${new URLSearchParams({ scope })}`, { schema: tasksSchema, signal }),
+    completeTask: (id: string) => request(`/tasks/${id}/complete`, { method: "POST", schema: nothing }),
+    get: (dates: Pick<ListParams, "from" | "to">, signal?: AbortSignal) => request(`/overview${toQuery(dates)}`, { schema: overviewSchema, signal }),
+  },
+  reminders: {
+    preview: (input: ReminderInput, signal?: AbortSignal) => request("/reminders/preview", { method: "POST", body: input, schema: reminderPreviewSchema, signal }),
+    send: (input: ReminderInput, idempotencyKey: string) => request("/reminders", { method: "POST", body: input, idempotencyKey, schema: bulkResultSchema }),
   },
   savedViews: {
     list: (table: string, signal?: AbortSignal) => request(`/saved-views?${new URLSearchParams({ table })}`, { schema: savedViewsSchema, signal }),

@@ -1,4 +1,5 @@
 import type { AdminApi } from "../http";
+import type { ListParams } from "../list";
 import type { BookingRow, BookingStatus, RoomPick } from "../schemas/booking";
 import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, type BookingRecord } from "./db";
 import { day } from "./db/clock";
@@ -59,43 +60,42 @@ const overdueAmount = (row: BookingRow) => {
   return booking.installments.filter((item) => !item.paidAt && item.dueDate < day(0)).reduce((sum, item) => sum + item.amount, 0);
 };
 
+export const filterBookings = (params: ListParams) =>
+  listRows(db().bookings.map(toBookingRow), params, {
+    search: (row) => [row.travellerName, row.bookerName, row.code, row.bookerPhone],
+    filters: {
+      trip: (row, value) => row.tripId === value,
+      school: (row, value) => db().schools.find((school) => school.id === value)?.name === row.schoolName,
+      status: (row, value) => row.status === value,
+      payment: (row, value) =>
+        value === "overdue" ? row.installments.overdue : value === "paid" ? row.installments.paid === row.installments.total : row.outstanding > 0 && !row.installments.overdue,
+      document: (row, value) => row.document === value,
+      gender: (row, value) => row.gender === value,
+      nationality: (row, value) => row.nationality === value,
+    },
+    views: {
+      all: () => true,
+      overdue: (row) => row.installments.overdue,
+      "no-id": (row) => row.document === "missing" && isActive({ status: row.status } as BookingRecord),
+      "no-room": (row) => row.room.state === "none" && isActive({ status: row.status } as BookingRecord),
+    },
+    sorts: {
+      name: (row) => row.travellerName,
+      payment: (row) => (row.installments.overdue ? -1 : row.installments.paid / row.installments.total),
+      due: (row) => row.nextDueDate,
+      document: (row) => row.document,
+      status: (row) => row.status,
+      outstanding: (row) => row.outstanding,
+      created: (row) => row.createdAt,
+    },
+    defaultSort: "name",
+    date: (row) => row.createdAt,
+    totals: { outstanding: (row) => row.outstanding, overdue: overdueAmount },
+  });
+
 export const bookingsMock: AdminApi["bookings"] = {
   list: (params, signal) =>
-    respond(
-      () =>
-        listRows(db().bookings.map(toBookingRow), params, {
-          search: (row) => [row.travellerName, row.bookerName, row.code, row.bookerPhone],
-          filters: {
-            trip: (row, value) => row.tripId === value,
-            school: (row, value) => db().schools.find((school) => school.id === value)?.name === row.schoolName,
-            status: (row, value) => row.status === value,
-            payment: (row, value) =>
-              value === "overdue" ? row.installments.overdue : value === "paid" ? row.installments.paid === row.installments.total : row.outstanding > 0 && !row.installments.overdue,
-            document: (row, value) => row.document === value,
-            gender: (row, value) => row.gender === value,
-            nationality: (row, value) => row.nationality === value,
-          },
-          views: {
-            all: () => true,
-            overdue: (row) => row.installments.overdue,
-            "no-id": (row) => row.document === "missing" && isActive({ status: row.status } as BookingRecord),
-            "no-room": (row) => row.room.state === "none" && isActive({ status: row.status } as BookingRecord),
-          },
-          sorts: {
-            name: (row) => row.travellerName,
-            payment: (row) => (row.installments.overdue ? -1 : row.installments.paid / row.installments.total),
-            due: (row) => row.nextDueDate,
-            document: (row) => row.document,
-            status: (row) => row.status,
-            outstanding: (row) => row.outstanding,
-            created: (row) => row.createdAt,
-          },
-          defaultSort: "name",
-          date: (row) => row.createdAt,
-          totals: { outstanding: (row) => row.outstanding, overdue: overdueAmount },
-        }),
-      { signal },
-    ),
+    respond(() => filterBookings(params), { signal }),
   update: (id, input) =>
     respond(
       () => {
