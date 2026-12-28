@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { MobileBar } from "@/components/shell/MobileBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { getStaffSession } from "@/lib/auth/session";
 import { SessionProvider } from "@/lib/auth/SessionProvider";
@@ -16,7 +17,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       >
         Skip to content
       </a>
-      <div className="flex min-h-dvh">
+      <MobileBar />
+      <div className="flex min-h-dvh max-lg:min-h-[calc(100dvh-3.5rem)]">
         <Sidebar />
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
           {children}
