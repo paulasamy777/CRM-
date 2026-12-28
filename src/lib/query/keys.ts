@@ -1,3 +1,5 @@
+import type { ListParams } from "../api/list";
+
 /**
  * Every query key, from general to specific, so one call can refresh a whole area.
  * Build keys only here.
@@ -5,5 +7,12 @@
 export const queryKeys = {
   session: ["session"] as const,
   search: (q: string) => ["search", q] as const,
+  bookings: {
+    all: ["bookings"] as const,
+    lists: ["bookings", "list"] as const,
+    list: (params: ListParams) => ["bookings", "list", params] as const,
+    options: ["bookings", "options"] as const,
+    detail: (id: string) => ["bookings", "detail", id] as const,
+  },
   navCounts: ["nav-counts"] as const,
 };
