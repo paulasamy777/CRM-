@@ -1,0 +1,17 @@
+import { nothing } from "./schemas/common";
+import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
+import { request } from "./request";
+
+/** The staff API (SRS 7.4). One entry per resource. The mock implements the same shape. */
+export const httpApi = {
+  session: {
+    signIn: (input: { email: string; password: string }) => request("/auth/login", { method: "POST", body: input, schema: nothing }),
+    signOut: () => request("/auth/sign-out", { method: "POST", schema: nothing }),
+    me: (signal?: AbortSignal) => request("/me", { schema: staffSessionSchema, signal }),
+    savePreferences: (input: Partial<Preferences>) =>
+      request("/me/preferences", { method: "PATCH", body: input, schema: preferencesSchema }),
+    navCounts: (signal?: AbortSignal) => request("/nav-counts", { schema: navCountsSchema, signal }),
+  },
+};
+
+export type AdminApi = typeof httpApi;
