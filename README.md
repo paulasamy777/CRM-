@@ -7,7 +7,8 @@ The TripIt operations dashboard, for staff only. Next.js 16, React 19, TypeScrip
 ```sh
 npm ci
 npm run dev      # http://localhost:3000
-npm run check    # type check, lint and build, before every pull request
+npm run check    # type check, lint, unit tests and build, before every pull request
+npm run test:e2e # browser tests, on a build made with NEXT_PUBLIC_USE_MOCK=true
 ```
 
 Development uses mock data, so no backend is needed. Add `?mock=slow`, `empty`, `error`, `forbidden` or `conflict` to any address to see that state. See `.env.example` for the settings.
