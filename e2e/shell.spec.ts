@@ -25,3 +25,14 @@ test("the chosen theme stays after a reload, from the first paint", async ({ pag
   await page.getByRole("radio", { name: "System theme" }).click();
   await expect(html).not.toHaveAttribute("data-theme");
 });
+
+test.describe("an unknown address", () => {
+  test.use({ allowedErrors: [/404/] });
+  test("keeps the navigation and offers a way back", async ({ page }) => {
+    await open(page, "/nothing-here");
+    await expect(page.getByRole("heading", { name: "We could not find this page" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await page.getByRole("link", { name: "Go to Today" }).click();
+    await expect(page).toHaveURL("/today");
+  });
+});
