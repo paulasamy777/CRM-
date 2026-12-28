@@ -1,26 +1,37 @@
 "use client";
 
+import { DndContext } from "@dnd-kit/core";
+import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { columnOrderingFeature, columnSizingFeature, columnVisibilityFeature, tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
-import { ChevronDown, ChevronUp, SearchX } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, Rows3, Rows4, SearchX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, type MouseEvent, type ReactNode } from "react";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/feedback";
-import { Button } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import type { Page } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { ColumnMenu, useColumnDrag } from "./ColumnMenu";
 import { FilterButton, FilterChips } from "./Filters";
 import { Pagination } from "./Pagination";
+import { ResizeHandle, useColumnResize, type ColumnResize } from "./resize";
+import { SaveView, useSavedViews } from "./SaveView";
 import { SearchBox } from "./SearchBox";
 import type { DataColumn, FilterSpec, ViewSpec } from "./types";
 import type { ListState } from "./useListState";
+import { useTableLayout } from "./useTableLayout";
 import { ViewTabs } from "./ViewTabs";
 
 const features = tableFeatures({ columnOrderingFeature, columnSizingFeature, columnVisibilityFeature });
+const DEFAULT_SIZE = 150;
 const NO_ROWS: never[] = [];
+const ALL_ROWS: ViewSpec[] = [{ key: "", label: "All" }];
 const NO_FILTERS: FilterSpec[] = [];
 
 export interface DataTableProps<T extends { id: string }> {
+  /** Names the table in preferences and saved views, for example "bookings". */
+  id: string;
   /** Names the table for screen readers, for example "Bookings". */
   label: string;
   /** Must be a constant outside the component, or memoized. */
@@ -44,7 +55,7 @@ export interface DataTableProps<T extends { id: string }> {
  * The one table behind every list (DSH-40 to DSH-46). The server searches, filters, sorts and
  * pages. This component shows the result and writes the choices to the URL.
  */
-export function DataTable<T extends { id: string }>({ label, columns, list, query, views, filters = NO_FILTERS, searchLabel, rowHref, isUrgent, empty, summary }: DataTableProps<T>) {
+export function DataTable<T extends { id: string }>({ id, label, columns, list, query, views = ALL_ROWS, filters = NO_FILTERS, searchLabel, rowHref, isUrgent, empty, summary }: DataTableProps<T>) {
   const router = useRouter();
   const rows = query.data?.rows ?? NO_ROWS;
   const defs = useMemo(
@@ -53,20 +64,29 @@ export function DataTable<T extends { id: string }>({ label, columns, list, quer
         id: column.id,
         header: column.header,
         cell: ({ row }) => column.cell(row.original),
-        size: column.size ?? 150,
+        size: column.size ?? DEFAULT_SIZE,
         minSize: 80,
         meta: column,
       })),
     [columns],
   );
+  const saved = useSavedViews(id, list);
+  const layout = useTableLayout(id, columns, saved.active, (next) => saved.active && saved.update.mutate({ id: saved.active.id, layout: next }));
+  const resize = useColumnResize(layout.widths, layout.setWidths);
+  const drag = useColumnDrag(layout);
   const table = useTable({
     features,
     data: rows as T[],
     columns: defs,
     getRowId: (row) => row.id,
-    initialState: { columnVisibility: Object.fromEntries(columns.filter((column) => column.hidden).map((column) => [column.id, false])) },
+    state: {
+      columnOrder: layout.columns.map((column) => column.id),
+      columnVisibility: Object.fromEntries([...layout.hidden].map((column) => [column, false])),
+      columnSizing: resize.widths,
+    },
   });
   const visible = table.getVisibleLeafColumns();
+  const isSized = Object.keys(resize.widths).length > 0;
   const byId = new Map(columns.map((column) => [column.id, column]));
 
   const filtered = Boolean(list.q) || filters.some((filter) => !filter.external && list.filters[filter.key].length > 0);
@@ -83,10 +103,22 @@ export function DataTable<T extends { id: string }>({ label, columns, list, quer
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-2 lg:flex-nowrap lg:pb-0">
-        {views ? <ViewTabs views={views} active={list.view} counts={query.data?.viewCounts} onSelect={list.setView} /> : null}
+        <ViewTabs
+          views={views}
+          saved={saved.views}
+          active={list.view}
+          activeSaved={saved.active?.id}
+          counts={query.data?.viewCounts}
+          onSelect={list.setView}
+          onSelectSaved={list.openSaved}
+        >
+          <SaveView saved={saved} list={list} layout={layout.layout} />
+        </ViewTabs>
         <div className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2 lg:justify-end lg:pb-1.5">
           <SearchBox label={searchLabel} value={list.q} onChange={list.setQuery} />
           {filters.some((filter) => !filter.external) ? <FilterButton filters={filters} list={list} /> : null}
+          <ColumnMenu layout={layout} />
+          <DensityButton density={layout.density} onChange={layout.setDensity} />
         </div>
       </div>
       <FilterChips filters={filters} list={list} />
@@ -111,25 +143,35 @@ export function DataTable<T extends { id: string }>({ label, columns, list, quer
       ) : (
         <>
           <div className={cn("overflow-x-auto transition-opacity duration-150", query.isPlaceholderData && "opacity-60")} aria-busy={query.isPlaceholderData || undefined}>
-            <table aria-label={label} className="w-full table-fixed border-collapse text-left" style={{ minWidth: table.getTotalSize() }}>
-              <colgroup>
-                {visible.map((column) => (
-                  <col key={column.id} style={{ width: column.getSize() }} />
-                ))}
-              </colgroup>
-              <thead>
-                <tr className="border-b border-line">
-                  {visible.map((column) => (
-                    <HeaderCell key={column.id} column={byId.get(column.id)!} sort={list.sort} onSort={list.setSort} />
-                  ))}
-                </tr>
-              </thead>
+            {/* The drag helpers add elements of their own, which a table does not allow inside it. */}
+            <DndContext id={`${id}-header`} {...drag}>
+              <SortableContext items={visible.map((column) => column.id)} strategy={horizontalListSortingStrategy}>
+                <table
+                  aria-label={label}
+                  className="table-fixed border-collapse text-left"
+                  style={{ width: isSized ? table.getTotalSize() : "100%", minWidth: isSized ? "100%" : table.getTotalSize() }}
+                >
+                  <colgroup>
+                    {visible.map((column) => (
+                      <col key={column.id} style={{ width: column.getSize() }} />
+                    ))}
+                    {/* Takes the space that is left, so chosen widths stay exact. */}
+                    {isSized ? <col /> : null}
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b border-line">
+                      {visible.map((column) => (
+                        <HeaderCell key={column.id} column={byId.get(column.id)!} sort={list.sort} onSort={list.setSort} resize={resize} />
+                      ))}
+                      {isSized ? <td /> : null}
+                    </tr>
+                  </thead>
               <tbody>
                 {table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={(event) => openRow(event, row.original)}
-                    className={cn("group h-[58px] border-b border-line", rowHref && "cursor-pointer hover:bg-panel", isUrgent?.(row.original) && "bg-selected hover:bg-selected")}
+                    className={cn("group border-b border-line", layout.density === "compact" ? "h-11" : "h-[58px]", rowHref && "cursor-pointer hover:bg-panel", isUrgent?.(row.original) && "bg-selected hover:bg-selected")}
                   >
                     {row.getVisibleCells().map((cell) => {
                       const column = byId.get(cell.column.id)!;
@@ -147,10 +189,13 @@ export function DataTable<T extends { id: string }>({ label, columns, list, quer
                         </td>
                       );
                     })}
+                    {isSized ? <td /> : null}
                   </tr>
                 ))}
               </tbody>
-            </table>
+                </table>
+              </SortableContext>
+            </DndContext>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
             {summary ? <div className="text-sm text-muted">{summary}</div> : null}
@@ -162,29 +207,55 @@ export function DataTable<T extends { id: string }>({ label, columns, list, quer
   );
 }
 
-function HeaderCell<T>({ column, sort, onSort }: { column: DataColumn<T>; sort: string; onSort: (sort: string) => void }) {
+function DensityButton({ density, onChange }: { density: "comfortable" | "compact"; onChange: (density: "comfortable" | "compact") => void }) {
+  const compact = density === "compact";
+  return (
+    <IconButton label="Compact rows" aria-pressed={compact} variant="outline" size="md" onClick={() => onChange(compact ? "comfortable" : "compact")} className="aria-pressed:bg-subtle">
+      {compact ? <Rows4 /> : <Rows3 />}
+    </IconButton>
+  );
+}
+
+function HeaderCell<T>({ column, sort, onSort, resize }: { column: DataColumn<T>; sort: string; onSort: (sort: string) => void; resize: ColumnResize }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: column.id, disabled: column.locked });
   const isUp = sort === column.sort;
   const isDown = sort === `-${column.sort}`;
   const active = Boolean(column.sort) && (isUp || isDown);
   return (
     <th
+      ref={setNodeRef}
       scope="col"
+      data-column={column.id}
       aria-sort={active ? (isUp ? "ascending" : "descending") : undefined}
-      className={cn("h-12 px-3 text-sm font-normal text-muted", column.align === "end" && "text-right", column.locked && "sticky left-0 z-2 bg-canvas")}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("group/head relative h-12 px-3 text-sm font-normal text-muted", column.locked && "sticky left-0 z-2 bg-canvas", isDragging && "z-3 bg-canvas shadow-float")}
     >
-      {column.sort ? (
-        <button
-          type="button"
-          onClick={() => onSort(isUp ? `-${column.sort}` : column.sort!)}
-          className={cn("-mx-1 inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg px-1 hover:text-text pointer-coarse:min-h-11", active && "font-medium text-text")}
-        >
+      <span className={cn("flex min-w-0 items-center gap-1", column.align === "end" && "justify-end")}>
+        {column.locked ? null : (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Move ${column.header}`}
+            className="-ml-2 hidden h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md hover:bg-subtle lg:flex pointer-coarse:hidden"
+          >
+            <GripVertical aria-hidden="true" className="size-3.5" />
+          </button>
+        )}
+        {column.sort ? (
+          <button
+            type="button"
+            onClick={() => onSort(isUp ? `-${column.sort}` : column.sort!)}
+            className={cn("-mx-1 inline-flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-1 hover:text-text pointer-coarse:min-h-11", active && "font-medium text-text")}
+          >
+            <span className="truncate">{column.header}</span>
+            {isDown ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" /> : <ChevronUp aria-hidden="true" className={cn("size-3.5 shrink-0", !active && "opacity-50")} />}
+          </button>
+        ) : (
           <span className="truncate">{column.header}</span>
-          {isDown ? <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" /> : <ChevronUp aria-hidden="true" className={cn("size-3.5 shrink-0", !active && "opacity-50")} />}
-        </button>
-      ) : (
-        <span className="block truncate">{column.header}</span>
-      )}
+        )}
+      </span>
+      <ResizeHandle label={column.header} column={column.id} size={column.size ?? DEFAULT_SIZE} resize={resize} />
     </th>
   );
 }
-

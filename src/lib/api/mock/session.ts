@@ -2,7 +2,7 @@ import type { PermissionKey } from "../../auth/permissions";
 import { PERMISSIONS } from "../../auth/permissions";
 import type { AdminApi } from "../http";
 import type { Preferences, StaffSession } from "../schemas/session";
-import { currentMockUserId, MOCK_SESSION_COOKIE } from "./cookie";
+import { currentMockUserId, MOCK_PREFERENCES_COOKIE, MOCK_SESSION_COOKIE, readMockPreferences } from "./cookie";
 import { db } from "./db";
 import { invalid, respond } from "./runtime";
 
@@ -29,7 +29,7 @@ const STAFF: PermissionKey[] = [
 ];
 const TRIP_MANAGER: PermissionKey[] = ["today.view", "bookings.view", "trips.view", "logistics.view", "logistics.manage", "field.use"];
 
-const preferences: Preferences = { theme: "system", density: "comfortable", range: null };
+const preferences: Preferences = { theme: "system", density: "comfortable", range: null, tables: {} };
 
 export const mockStaff: StaffSession[] = [
   {
@@ -57,8 +57,6 @@ export const findMockStaff = (id: string | undefined) => mockStaff.find((staff) 
 /** The signed-in mock user. Falls back to the admin in tests, where there is no cookie. */
 export const currentMockStaff = () => findMockStaff(currentMockUserId()) ?? mockStaff[0];
 
-let saved: Partial<Preferences> = {};
-
 export const sessionMock: AdminApi["session"] = {
   signIn: ({ email, password }) =>
     respond(
@@ -82,8 +80,10 @@ export const sessionMock: AdminApi["session"] = {
   savePreferences: (input) =>
     respond(
       () => {
-        saved = { ...saved, ...input };
-        return { ...preferences, ...saved };
+        const before = { ...preferences, ...readMockPreferences(document.cookie) };
+        const after = { ...before, ...input, tables: { ...before.tables, ...input.tables } };
+        document.cookie = `${MOCK_PREFERENCES_COOKIE}=${encodeURIComponent(JSON.stringify(after))}; path=/; max-age=31536000; samesite=lax`;
+        return after;
       },
       { write: true },
     ),

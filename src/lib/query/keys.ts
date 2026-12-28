@@ -6,6 +6,8 @@ import type { ListParams } from "../api/list";
  */
 export const queryKeys = {
   session: ["session"] as const,
+  preferences: ["preferences"] as const,
+  savedViews: (table: string) => ["saved-views", table] as const,
   search: (q: string) => ["search", q] as const,
   bookings: {
     all: ["bookings"] as const,
