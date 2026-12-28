@@ -1,0 +1,117 @@
+"use client";
+
+import { Plus, Search, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  Button,
+  Card,
+  CardHeader,
+  Checkbox,
+  IconButton,
+  Input,
+  RadioCards,
+  Segmented,
+  Select,
+  Switch,
+  TabLinks,
+  Textarea,
+} from "@/components/ui";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader title={title} />
+      <div className="flex flex-col gap-4 p-4 sm:p-5">{children}</div>
+    </Card>
+  );
+}
+
+export function Gallery() {
+  const [checked, setChecked] = useState(true);
+  const [on, setOn] = useState(true);
+  const [who, setWho] = useState<"mine" | "everyone">("mine");
+  const [plan, setPlan] = useState<"full" | "deposit">("deposit");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1>Components</h1>
+
+      <Section title="Buttons">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary">Reply</Button>
+          <Button variant="strong">Save</Button>
+          <Button icon={<Plus />}>New trip</Button>
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="danger">Reject</Button>
+          <Button variant="strong" loading>
+            Saving
+          </Button>
+          <Button disabled>Not available</Button>
+          <IconButton label="Close">
+            <X />
+          </IconButton>
+        </div>
+      </Section>
+
+      <Section title="Fields">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Trip name" placeholder="Fayoum Desert Escape" />
+          <Input label="Search" hideLabel type="search" placeholder="Search students or parents" prefix={<Search />} />
+          <Input label="Price per student" prefix="EGP" defaultValue="14,500" hint="Face price, before any discount" />
+          <Input label="Coordinator email" defaultValue="mona@" error="Enter a full email address" />
+          <Select
+            label="Destination"
+            placeholder="Choose one"
+            options={[
+              { value: "fayoum", label: "Fayoum" },
+              { value: "sokhna", label: "Ain Sokhna" },
+            ]}
+          />
+          <Input label="Booking code" defaultValue="TP-10452" disabled />
+          <Textarea label="Note" className="sm:col-span-2" rows={3} />
+        </div>
+      </Section>
+
+      <Section title="Choices">
+        <Checkbox checked={checked} onCheckedChange={setChecked} label="Both sides are readable" description="Every letter can be read" />
+        <Checkbox checked="indeterminate" onCheckedChange={() => undefined} label="Some rows selected" />
+        <div className="flex items-center gap-3">
+          <Switch checked={on} onCheckedChange={setOn} label="Ask for an ID" />
+          <Switch checked={false} pending onCheckedChange={() => undefined} label="Saving example" />
+        </div>
+        <RadioCards
+          label="Payment plan"
+          value={plan}
+          onValueChange={setPlan}
+          columns={2}
+          options={[
+            { value: "full", label: "Pay in full", description: "One payment now" },
+            { value: "deposit", label: "Deposit and installments", description: "3 payments" },
+          ]}
+        />
+      </Section>
+
+      <Section title="Tabs">
+        <Segmented
+          label="Whose tasks"
+          value={who}
+          onValueChange={setWho}
+          options={[
+            { value: "mine", label: "Mine" },
+            { value: "everyone", label: "Everyone" },
+          ]}
+          className="self-start"
+        />
+        <TabLinks
+          label="Booking views"
+          active="overdue"
+          tabs={[
+            { key: "all", label: "All", count: 64, href: "/dev/ui" },
+            { key: "overdue", label: "Payment overdue", count: 4, href: "/dev/ui?view=overdue" },
+            { key: "id", label: "ID missing", count: 6, href: "/dev/ui?view=id" },
+          ]}
+        />
+      </Section>
+    </div>
+  );
+}
