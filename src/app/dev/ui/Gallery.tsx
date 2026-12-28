@@ -7,14 +7,23 @@ import {
   Card,
   CardHeader,
   Checkbox,
+  ConfirmDialog,
+  Dialog,
   IconButton,
   Input,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Popover,
   RadioCards,
   Segmented,
   Select,
+  Sheet,
   Switch,
   TabLinks,
   Textarea,
+  toast,
+  Tooltip,
 } from "@/components/ui";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -30,6 +39,8 @@ export function Gallery() {
   const [checked, setChecked] = useState(true);
   const [on, setOn] = useState(true);
   const [who, setWho] = useState<"mine" | "everyone">("mine");
+  const [panel, setPanel] = useState<"dialog" | "confirm" | "sheet" | null>(null);
+  const close = () => setPanel(null);
   const [plan, setPlan] = useState<"full" | "deposit">("deposit");
 
   return (
@@ -89,6 +100,56 @@ export function Gallery() {
             { value: "deposit", label: "Deposit and installments", description: "3 payments" },
           ]}
         />
+      </Section>
+
+      <Section title="Panels and messages">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setPanel("dialog")}>Dialog</Button>
+          <Button onClick={() => setPanel("confirm")}>Confirm</Button>
+          <Button onClick={() => setPanel("sheet")}>Sheet</Button>
+          <Popover label="Example" trigger={<Button>Popover</Button>}>
+            Filters go here.
+          </Popover>
+          <Menu trigger={<Button>Menu</Button>}>
+            <MenuItem>Open booking</MenuItem>
+            <MenuItem disabled>Not available</MenuItem>
+            <MenuSeparator />
+            <MenuItem danger>Cancel booking</MenuItem>
+          </Menu>
+          <Tooltip content="Extra help">
+            <Button>Tooltip</Button>
+          </Tooltip>
+          <Button onClick={() => toast.success("Reminder sent to 4 families")}>Success message</Button>
+          <Button onClick={() => toast.error("The reminder was not sent. Try again.")}>Error message</Button>
+        </div>
+        <Dialog
+          open={panel === "dialog"}
+          onOpenChange={close}
+          title="Record payment"
+          description="Farida Ali, TP-10452"
+          footer={
+            <>
+              <Button onClick={close}>Cancel</Button>
+              <Button variant="strong" onClick={close}>
+                Record EGP 4,750
+              </Button>
+            </>
+          }
+        >
+          <Input label="Amount" prefix="EGP" defaultValue="4,750" />
+        </Dialog>
+        <ConfirmDialog
+          open={panel === "confirm"}
+          onOpenChange={close}
+          title="Refund this booking?"
+          description="The money goes back to the card used to pay."
+          confirmLabel="Refund EGP 7,250"
+          danger
+          onConfirm={close}
+        />
+        <Sheet open={panel === "sheet"} onOpenChange={close} title="Filters">
+          Filters go here.
+        </Sheet>
       </Section>
 
       <Section title="Tabs">
