@@ -3,7 +3,7 @@ import { expect, expectNoAxeErrors, open, test } from "./fixtures";
 test("views, search, filters and sorting live in the URL", async ({ page }) => {
   await open(page, "/bookings");
   const table = page.getByRole("table", { name: "Bookings" });
-  const names = () => table.locator("tbody tr td:first-child a").allTextContents();
+  const names = () => table.locator("tbody tr td a").allTextContents();
 
   await page.getByRole("button", { name: /^Payment overdue/ }).click();
   await expect(page).toHaveURL(/view=overdue/);
@@ -134,4 +134,55 @@ test("a view can be saved, opened, changed and deleted", async ({ page }) => {
   await page.getByRole("button", { name: "Delete view" }).click();
   await expect(tab).toHaveCount(0);
   await expect(rows).toHaveCount(50);
+});
+
+test("rows can be selected across pages, then all of them", async ({ page }) => {
+  await open(page, "/bookings");
+  const bar = page.getByRole("region", { name: "Selected rows" });
+  await page.getByRole("checkbox", { name: "Select Adam Hassan" }).click();
+  await expect(bar).toContainText("1 selected");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText("51–100");
+  await expect(page.getByRole("link", { name: "Adam Hassan" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Select this page" }).click();
+  await expect(bar).toContainText("51 selected");
+  await expectNoAxeErrors(page);
+  await bar.getByRole("button", { name: /^Select all \d+/ }).click();
+  await expect(bar).toContainText(/All \d+ selected/);
+  await bar.getByRole("button", { name: "Clear selection" }).click();
+  await expect(bar).toHaveCount(0);
+});
+
+test("a cell is edited in place, and the export downloads", async ({ page }) => {
+  await open(page, "/bookings?q=jana+sherif");
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("checkbox", { name: "Food needs" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Edit food needs of Jana Sherif/ }).click();
+  const box = page.getByRole("textbox", { name: "food needs of Jana Sherif" });
+  await box.fill("Vegan");
+  await box.press("Escape");
+  await expect(page.getByRole("button", { name: /Vegetarian/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await box.fill("Vegan");
+  await box.press("Enter");
+  await expect(page.getByRole("button", { name: /^Vegan/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Excel" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^sample-bookings-.*\.csv$/);
+});
+
+test("a long page draws only the rows near the screen", async ({ page }) => {
+  await open(page, "/bookings?size=200");
+  const rows = page.getByRole("table").locator("tbody tr:not([aria-hidden])");
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThan(80);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(height).toBeGreaterThan(200 * 58);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(rows.last()).toBeInViewport();
+  // Browsers round the row heights, so allow a pixel or two.
+  expect(Math.abs((await page.evaluate(() => document.documentElement.scrollHeight)) - height)).toBeLessThan(4);
 });

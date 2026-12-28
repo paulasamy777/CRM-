@@ -6,4 +6,4 @@ import { mockApi } from "./mock";
 export const api: AdminApi = USE_MOCK ? mockApi : httpApi;
 
 export { ApiError, getErrorMessage, isApiError } from "./errors";
-export { PAGE_SIZE, type ListParams, type Page } from "./list";
+export { PAGE_SIZE, type BulkTarget, type ListParams, type Page } from "./list";

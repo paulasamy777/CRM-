@@ -1,8 +1,8 @@
 import type { AdminApi } from "../http";
 import type { BookingRow, BookingStatus, RoomPick } from "../schemas/booking";
-import { codeOf, db, familyOf, seatsBooked, tripOf, type BookingRecord } from "./db";
+import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, type BookingRecord } from "./db";
 import { day } from "./db/clock";
-import { listRows, respond } from "./runtime";
+import { listRows, mustFind, respond } from "./runtime";
 
 /** Only these change by hand. Cancelling needs its own refund decision, one booking at a time (design 9.3). */
 const allowedStatuses: Record<BookingStatus, BookingStatus[]> = { held: ["expired"], expired: ["held"], confirmed: [], cancelled: [] };
@@ -95,6 +95,19 @@ export const bookingsMock: AdminApi["bookings"] = {
           totals: { outstanding: (row) => row.outstanding, overdue: overdueAmount },
         }),
       { signal },
+    ),
+  update: (id, input) =>
+    respond(
+      () => {
+        const booking = mustFind(db().bookings, id, "this booking");
+        if (input.dietary !== undefined) {
+          const before = booking.health.dietary;
+          booking.health.dietary = input.dietary || "None";
+          addHistory(booking, { action: "Food needs", before, after: booking.health.dietary });
+        }
+        return undefined;
+      },
+      { write: true },
     ),
   options: (signal) =>
     respond(

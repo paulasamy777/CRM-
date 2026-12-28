@@ -1,12 +1,14 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { DataTable, useListState, type FilterSpec } from "@/components/data-table";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { DataTable, ExportMenu, useListState, type FilterSpec } from "@/components/data-table";
 import { api } from "@/lib/api";
 import type { BookingOptions } from "@/lib/api/schemas/booking";
+import { useCan } from "@/lib/auth/Can";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
-import { bookingColumns } from "./columns";
+import { createBookingColumns } from "./columns";
 
 const FILTER_KEYS = ["trip", "school", "status", "payment", "document", "gender", "nationality"];
 const VIEWS = [
@@ -69,17 +71,35 @@ export function BookingsTable() {
     staleTime: 60_000,
   });
   const options = useQuery({ queryKey: queryKeys.bookings.options, queryFn: ({ signal }) => api.bookings.options(signal), staleTime: 300_000 });
+  const queryClient = useQueryClient();
+  const canEdit = useCan("bookings.manage");
+  const canExport = useCan("exports.run");
+  const columns = useMemo(
+    () =>
+      createBookingColumns(
+        canEdit
+          ? async (row, dietary) => {
+              await api.bookings.update(row.id, { dietary });
+              await queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+            }
+          : undefined,
+      ),
+    [canEdit, queryClient],
+  );
   return (
     <DataTable
       id="bookings"
       label="Bookings"
-      columns={bookingColumns}
+      columns={columns}
       list={list}
       query={query}
       views={VIEWS}
       filters={buildFilters(options.data)}
       searchLabel="Search students or parents"
       rowHref={(row) => routes.booking(row.id)}
+      rowLabel={(row) => row.travellerName}
+      exportKind={canExport ? "bookings" : undefined}
+      bulkActions={canExport ? ({ target }) => <ExportMenu size="sm" input={{ kind: "bookings", params: list.params, target }} /> : undefined}
       empty={EMPTY}
     />
   );

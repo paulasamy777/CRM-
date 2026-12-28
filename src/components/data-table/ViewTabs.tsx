@@ -28,7 +28,7 @@ export function ViewTabs({
   children?: ReactNode;
 }) {
   return (
-    <div role="group" aria-label="Views" className="flex min-w-0 overflow-x-auto [scrollbar-width:none] max-lg:w-full">
+    <div role="group" aria-label="Views" className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] max-[1399px]:basis-full">
       {views.map((view) => {
         const count = activeSaved ? undefined : counts?.[view.key || "all"];
         return (

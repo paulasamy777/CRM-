@@ -22,7 +22,7 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
     timer.current = setTimeout(() => onChange(next.trim()), wait);
   };
   return (
-    <div className="relative min-w-36 flex-1 sm:max-w-64">
+    <div className="relative min-w-40 flex-1 max-sm:basis-full sm:max-w-64 min-[1400px]:w-48 min-[1400px]:flex-none">
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
       <input
         type="search"
