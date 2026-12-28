@@ -1,1 +1,262 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens for both themes (design 7.1, 7.2). No component contains a hex color.
+ * The theme follows the system until data-theme is set on <html>.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme]), html:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --panel: #f7f7f5;
+  --subtle: #f3f4ef;
+  --line: #e7e8e3;
+  --input-line: #d5d6d0;
+  --control-line: #85867f;
+  --text: #1a1a18;
+  --muted: #5c5c57;
+  --selected: #fffbe0;
+  --primary: #fedb00;
+  --primary-hover: #f2d100;
+  --on-primary: #0a0a09;
+  --strong: #1a1a18;
+  --strong-hover: #33332f;
+  --on-strong: #ffffff;
+  --focus: #1a1a18;
+  --overlay: rgb(10 10 9 / 0.4);
+  --success: #1b6b3f;
+  --success-bg: #e7f4ea;
+  --success-line: #bfe0c8;
+  --warning: #7a4b00;
+  --warning-bg: #fdf2d6;
+  --warning-line: #ecd59a;
+  --danger: #a3262a;
+  --danger-bg: #feecea;
+  --danger-line: #f3c0bb;
+  --neutral: #4a4b46;
+  --neutral-bg: #f3f4ef;
+  --neutral-line: #dfe0da;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0a0a09;
+  --panel: #151513;
+  --subtle: #201f1c;
+  --line: #2b2a26;
+  --input-line: #45433d;
+  --control-line: #858378;
+  --text: #f4f3ee;
+  --muted: #a6a499;
+  --selected: #2a2610;
+  --primary: #fedb00;
+  --primary-hover: #ffe433;
+  --on-primary: #0a0a09;
+  --strong: #f4f3ee;
+  --strong-hover: #d9d8d2;
+  --on-strong: #0a0a09;
+  --focus: #fedb00;
+  --overlay: rgb(0 0 0 / 0.65);
+  --success: #7fd69b;
+  --success-bg: #14301f;
+  --success-line: #25502f;
+  --warning: #f2c14e;
+  --warning-bg: #33270b;
+  --warning-line: #574412;
+  --danger: #ff8a7a;
+  --danger-bg: #3a1916;
+  --danger-line: #632b25;
+  --neutral: #a6a499;
+  --neutral-bg: #201f1c;
+  --neutral-line: #38362f;
+}
+
+/* Same values as above, for people who follow the system theme. A test keeps the two in step. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --canvas: #0a0a09;
+    --panel: #151513;
+    --subtle: #201f1c;
+    --line: #2b2a26;
+    --input-line: #45433d;
+    --control-line: #858378;
+    --text: #f4f3ee;
+    --muted: #a6a499;
+    --selected: #2a2610;
+    --primary: #fedb00;
+    --primary-hover: #ffe433;
+    --on-primary: #0a0a09;
+    --strong: #f4f3ee;
+    --strong-hover: #d9d8d2;
+    --on-strong: #0a0a09;
+    --focus: #fedb00;
+    --overlay: rgb(0 0 0 / 0.65);
+    --success: #7fd69b;
+    --success-bg: #14301f;
+    --success-line: #25502f;
+    --warning: #f2c14e;
+    --warning-bg: #33270b;
+    --warning-line: #574412;
+    --danger: #ff8a7a;
+    --danger-bg: #3a1916;
+    --danger-line: #632b25;
+    --neutral: #a6a499;
+    --neutral-bg: #201f1c;
+    --neutral-line: #38362f;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-input-line: var(--input-line);
+  --color-control-line: var(--control-line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-selected: var(--selected);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-strong: var(--strong);
+  --color-strong-hover: var(--strong-hover);
+  --color-on-strong: var(--on-strong);
+  --color-focus: var(--focus);
+  --color-overlay: var(--overlay);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-line: var(--success-line);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-line: var(--warning-line);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-line: var(--danger-line);
+  --color-neutral: var(--neutral);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-line: var(--neutral-line);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --radius-chip: 7px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-dialog: 16px;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-float: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    text-size-adjust: 100%;
+    scrollbar-color: var(--input-line) transparent;
+    scrollbar-width: thin;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* UX-10: 16px minimum, so iOS Safari never zooms on focus. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  img,
+  video,
+  svg {
+    max-width: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
