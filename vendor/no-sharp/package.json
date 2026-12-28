@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Empty stand-in. This app never optimizes images, so the native image library is not installed.",
+  "main": "index.js"
+}
