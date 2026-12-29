@@ -1,3 +1,4 @@
+import { defaultInstallments } from "../../../quote";
 import type { Quote, RequestSource, RequestStage } from "../../schemas/request";
 import { at, day, minutesFromNow } from "./clock";
 import type { HistoryRecord } from "./types";
@@ -34,16 +35,6 @@ export interface RequestRecord {
 }
 
 const monthFrom = (offset: number) => `${day(offset).slice(0, 7)}-01`;
-
-/** Splits a price in three, with the rounding on the last one so it always adds up. */
-export function defaultInstallments(price: number): Quote["installments"] {
-  const part = Math.floor(price / 3 / (50 * EGP)) * 50 * EGP;
-  return [
-    { label: "Deposit", dueDate: null, amount: part },
-    { label: "Installment 2", dueDate: day(30), amount: part },
-    { label: "Installment 3", dueDate: day(60), amount: price - part * 2 },
-  ];
-}
 
 const quote = (id: string, price: number, students: number, changes: Partial<Quote>): Quote => ({
   id,

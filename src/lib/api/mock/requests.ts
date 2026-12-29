@@ -1,11 +1,11 @@
 import { blankTrip } from "../../blankTrip";
 import { formatDate } from "../../dates";
 import { formatEgp } from "../../money";
+import { suggestQuote } from "../../quote";
 import type { AdminApi } from "../http";
 import type { QuoteInput, RequestDetail, RequestRow, RequestStage } from "../schemas/request";
 import { addHistory, checkVersion, db, newId, type RequestRecord } from "./db";
-import { day, minutesFromNow, now } from "./db/clock";
-import { defaultInstallments } from "./db/requests";
+import { minutesFromNow, now } from "./db/clock";
 import { AGENCY_TERMS } from "./db/trips";
 import { invalid, listRows, mustFind, respond } from "./runtime";
 import { currentMockStaff } from "./session";
@@ -13,7 +13,6 @@ import { currentMockStaff } from "./session";
 const STAGE_NAMES: Record<RequestStage, string> = { new: "New", contacted: "Contacted", quoted: "Quoted", won: "Won", lost: "Lost" };
 /** Quoted and Won are never set by hand. Sending a quote and the school's answer do that. */
 const allowedStages: Record<RequestStage, RequestStage[]> = { new: ["contacted", "lost"], contacted: ["lost"], quoted: ["lost"], won: [], lost: ["contacted"] };
-const EXTRA_PRICES: Record<string, number> = { "Quad bikes": 65_000, "Stargazing guide": 30_000, "Boat ride": 45_000 };
 
 const personOf = (id: string | null) => {
   const staff = db().staff.find((item) => item.id === id);
@@ -40,27 +39,6 @@ function toRow(record: RequestRecord): RequestRow {
   };
 }
 
-function suggest(record: RequestRecord): QuoteInput {
-  const { estimate, budget, students, teachers, days } = record;
-  const range = estimate ?? budget ?? { min: 1_000_000, max: 1_200_000 };
-  const price = Math.round((range.min + range.max) / 2 / 50_000) * 50_000;
-  return {
-    pricePerStudent: price,
-    students,
-    freeTeacherSeats: teachers,
-    validUntil: day(14),
-    installments: defaultInstallments(price),
-    extras: Object.entries(EXTRA_PRICES).map(([name, value], i) => ({ id: `extra-${i + 1}`, name, price: value, offered: record.extras.includes(name) })),
-    days: Array.from({ length: days }, (_, i) => ({
-      id: `day-${i + 1}`,
-      title: i === 0 ? `Drive to ${record.destination}` : i === days - 1 ? "Last morning and the drive home" : "A full day out",
-      stops: i === 0 ? [record.pickup, "Lunch"] : ["Morning activity", "Lunch"],
-      meals: ["lunch"],
-      overnight: i === days - 1 ? null : `${record.destination} hotel`,
-    })),
-  };
-}
-
 const toDetail = (record: RequestRecord): RequestDetail => ({
   ...toRow(record),
   version: record.version,
@@ -73,7 +51,7 @@ const toDetail = (record: RequestRecord): RequestDetail => ({
   notes: record.notes,
   estimate: record.estimate,
   quote: record.quote,
-  suggestion: suggest(record),
+  suggestion: suggestQuote(record),
   allowedStages: allowedStages[record.stage],
   history: record.history.toReversed(),
 });

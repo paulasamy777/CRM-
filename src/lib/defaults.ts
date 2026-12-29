@@ -27,6 +27,16 @@ const field = {
   otp: { key: "code", label: "Code", sample: "482 915" },
 };
 
+const request = {
+  school: { key: "school_name", label: "School", sample: "Riverside International School" },
+  contact: { key: "contact_name", label: "Contact", sample: "Rania Fouad" },
+  place: { key: "destination", label: "Destination", sample: "Fayoum" },
+  students: { key: "students", label: "Students", sample: "60" },
+  price: { key: "price", label: "Price for one student", sample: "EGP 14,500" },
+  until: { key: "valid_until", label: "Valid until", sample: "12 Mar 2027" },
+  link: field.link,
+};
+
 const template = (id: string, name: string, when: string, channel: Template["channel"], subject: string | null, body: string, fields: Template["fields"]): Template => ({ id, version: 1, name, when, channel, subject, body, fields });
 
 /** Every message TripIt sends (MSG-01). Staff change the words in Settings, never the fields. */
@@ -40,5 +50,8 @@ export const defaultTemplates = (): Template[] => [
   template("tpl-guardian-link", "Permission request", "When the family signs and a guardian has to sign too", "whatsapp", null, "Hi {guardian_name}, {booker_name} booked {traveller_name} on {trip_name}, {trip_dates}, and the trip needs your permission. Read it and sign here: {link}", [field.guardian, field.booker, field.traveller, field.trip, field.dates, field.link]),
   template("tpl-guardian", "Guardian code", "When a guardian opens the permission slip", "whatsapp", null, "Your TripIt code is {code}. Use it to sign the permission slip of {traveller_name}.", [field.traveller, field.trip, field.otp]),
   template("tpl-dates", "New trip dates", "When the dates of a booked trip change", "whatsapp", null, "Hi {booker_name}, {trip_name} has new dates: {trip_dates}. The seat of {traveller_name} is still booked.", [field.booker, field.traveller, field.trip, field.dates]),
+  template("tpl-request", "New trip request", "When a school sends Plan a Trip", "email", "New trip request from {school_name}", "{contact_name} from {school_name} asks for a trip to {destination} for {students} students.\n\nOpen the request: {link}", [request.school, request.contact, request.place, request.students, request.link]),
+  template("tpl-quote", "Quote by email", "When staff send a quote", "email", "Your trip to {destination}", "Hi {contact_name},\n\nHere is the quote of {school_name} for {destination}: {price} for each student, for {students} students. It is valid until {valid_until}.\n\nRead it, approve it or ask for changes: {link}", [request.contact, request.school, request.place, request.price, request.students, request.until, request.link]),
+  template("tpl-quote-whatsapp", "Quote on WhatsApp", "When staff send a quote", "whatsapp", null, "Hi {contact_name}, the quote for your trip to {destination} is ready: {price} for each student. Approve it or ask for changes before {valid_until}: {link}", [request.contact, request.school, request.place, request.price, request.students, request.until, request.link]),
   template("tpl-arrived", "Safe arrival", "When the trip manager sends it", "whatsapp", null, "Everyone on {trip_name} arrived safely.", [field.trip, field.dates]),
 ];
