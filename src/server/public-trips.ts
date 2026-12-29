@@ -81,7 +81,7 @@ export async function getPublicTrip(slug: string) {
   const [trip] = await loadTrips(db(), published(eq(trips.slug, slug)));
   if (!trip) throw notFound("this trip");
   const { pricing, payments, itinerary, documents, room } = trip;
-  const updates = await db().select().from(tripUpdates).where(eq(tripUpdates.tripId, trip.id)).orderBy(desc(tripUpdates.postedAt));
+  const updates = await db().select().from(tripUpdates).where(and(eq(tripUpdates.tripId, trip.id), eq(tripUpdates.isPublic, true))).orderBy(desc(tripUpdates.postedAt));
   const plan = payments.deposit ? planToday(trip) : [];
   return {
     ...toSummary(trip),

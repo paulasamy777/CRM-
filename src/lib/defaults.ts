@@ -24,6 +24,7 @@ const field = {
   reason: { key: "reason", label: "Reason", sample: "The photo is blurry" },
   link: { key: "link", label: "Link", sample: "https://tripit.example/b/TP-10452" },
   guardian: { key: "guardian_name", label: "Guardian", sample: "Mostafa Ali" },
+  message: { key: "message", label: "What they wrote", sample: "We stop for lunch, back at 6 PM" },
   otp: { key: "code", label: "Code", sample: "482 915" },
 };
 
@@ -54,4 +55,6 @@ export const defaultTemplates = (): Template[] => [
   template("tpl-quote", "Quote by email", "When staff send a quote", "email", "Your trip to {destination}", "Hi {contact_name},\n\nHere is the quote of {school_name} for {destination}: {price} for each student, for {students} students. It is valid until {valid_until}.\n\nRead it, approve it or ask for changes: {link}", [request.contact, request.school, request.place, request.price, request.students, request.until, request.link]),
   template("tpl-quote-whatsapp", "Quote on WhatsApp", "When staff send a quote", "whatsapp", null, "Hi {contact_name}, the quote for your trip to {destination} is ready: {price} for each student. Approve it or ask for changes before {valid_until}: {link}", [request.contact, request.school, request.place, request.price, request.students, request.until, request.link]),
   template("tpl-arrived", "Safe arrival", "When the trip manager sends it", "whatsapp", null, "Everyone on {trip_name} arrived safely.", [field.trip, field.dates]),
+  template("tpl-leaving", "Leaving now", "When the trip manager sends it", "whatsapp", null, "Everyone on {trip_name} is on the way back.", [field.trip, field.dates]),
+  template("tpl-trip-update", "News from the trip", "When the trip manager writes something", "whatsapp", null, "News from {trip_name}: {message}", [field.trip, field.dates, field.message]),
 ];

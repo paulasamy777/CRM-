@@ -21,7 +21,7 @@ function readCsrfToken(): string {
 }
 
 /** One call to the staff API on this host. The session cookie is HttpOnly and never reaches this code. */
-export async function request<T extends z.ZodType>(path: string, options: Options<T>): Promise<z.infer<T>> {
+async function send<A>(path: string, options: Omit<Options<z.ZodType>, "schema">, read: (response: Response) => Promise<A>): Promise<A> {
   const method = options.method ?? "GET";
   const isUpload = options.body instanceof FormData;
   const headers = new Headers({ Accept: "application/json" });
@@ -30,7 +30,6 @@ export async function request<T extends z.ZodType>(path: string, options: Option
   if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
 
   const timeout = AbortSignal.timeout(isUpload ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
-  let json: unknown;
   try {
     const response = await fetch(`/api/admin${path}`, {
       method,
@@ -41,7 +40,7 @@ export async function request<T extends z.ZodType>(path: string, options: Option
       signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
     });
     if (!response.ok) throw await toApiError(response);
-    json = response.status === 204 ? undefined : await response.json();
+    return await read(response);
   } catch (error) {
     if (error instanceof ApiError) throw error;
     // The caller moved on, for example to another filter. TanStack Query ignores this one.
@@ -49,7 +48,13 @@ export async function request<T extends z.ZodType>(path: string, options: Option
     if (timeout.aborted) throw new ApiError(504, "timeout", "This took too long. Please try again.");
     throw new ApiError(503, "network", "We could not reach TripIt. Check your connection and try again.");
   }
+}
 
+/** A file that the app keeps itself, such as the trip sheet for a day without signal. */
+export const requestFile = (path: string, signal?: AbortSignal): Promise<Blob> => send(path, { signal }, (response) => response.blob());
+
+export async function request<T extends z.ZodType>(path: string, options: Options<T>): Promise<z.infer<T>> {
+  const json = await send(path, options, async (response) => (response.status === 204 ? undefined : ((await response.json()) as unknown)));
   const parsed = options.schema.safeParse(json);
   // The response does not match the contract. Its content is private, so nothing is logged.
   if (!parsed.success) throw new ApiError(502, "invalid_response", "Something went wrong. Please try again.");

@@ -7,6 +7,7 @@ import { addHistory, codeOf, expireHolds, isActive, loadBookings, lockSeats, onc
 import { db, type Executor, type Tx } from "./db";
 import { invalid, notFound } from "./errors";
 import { coordinatedSchools, familyName, type Family } from "./family-session";
+import { tripMoments } from "./field";
 import { filesById, absoluteUrl, privateUrl } from "./files";
 import { newId } from "./ids";
 import { bookingState, planToday } from "./public-trips";
@@ -171,6 +172,21 @@ async function findMine(tx: Executor, where: SQL, key: string): Promise<{ list: 
 export async function myBooking(family: Family, key: string) {
   const { list, all } = await findMine(db(), await visible(family), key);
   return toBooking(db(), list, all, list[0].row.familyId === family.id);
+}
+
+/** News and photos of the trip. Apart from the booking, because its links stop working after some minutes. */
+export async function myMoments(family: Family, key: string) {
+  const [booking] = (await findMine(db(), await visible(family), key)).list;
+  return tripMoments(booking, booking.row.familyId === family.id);
+}
+
+export async function setPhotoConsent(family: Family, key: string, consent: boolean) {
+  await db().transaction(async (tx) => {
+    const list = await lockMine(tx, family, key);
+    await tx.update(bookings).set({ photoConsent: consent }).where(inArray(bookings.id, list.map(({ row }) => row.id)));
+    for (const booking of list) if (booking.row.photoConsent !== consent) await addHistory(tx, familyName(family), booking, { action: "Photos for other families", before: booking.row.photoConsent ? "Shown" : "Blurred", after: consent ? "Shown" : "Blurred" });
+  });
+  return myMoments(family, key);
 }
 
 /** The bookings that one tap on Pay or Sign is about. The checkout is locked, so nothing changes in between. */

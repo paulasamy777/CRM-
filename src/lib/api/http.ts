@@ -19,7 +19,8 @@ import { requestDetailSchema, requestOptionsSchema, requestPageSchema, type Conv
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
 import { photoSchema, tripDetailSchema, tripOptionsSchema, tripPageSchema, tripPairsSchema, type TripAction, type TripPatch, type TripSection } from "./schemas/trip";
-import { request } from "./request";
+import { albumPhotoSchema, arrivalSchema, fieldTripSchema, rosterSchema, scanResultSchema, type ArrivalInput, type Scan } from "./schemas/field";
+import { request, requestFile } from "./request";
 
 function toForm(file: File, fields: Record<string, string> = {}): FormData {
   const form = new FormData();
@@ -137,6 +138,25 @@ export const httpApi = {
     removeUnit: (kind: BoardKind, tripId: string, unitId: string) => request(`/trips/${tripId}/${kind}/${unitId}`, { method: "DELETE", schema: boardSchema }),
     /** Refused when it breaks the capacity. The server picks bus seats unless one is named. */
     move: (kind: BoardKind, tripId: string, input: { bookingIds: string[]; unitId: string | null; seat?: number }) => request(`/trips/${tripId}/${kind}/assignments`, { method: "PUT", body: input, schema: boardSchema }),
+  },
+  /** The app of the trip day. It keeps the answers on the phone (SRS 6.4). */
+  field: {
+    trips: (signal?: AbortSignal) => request("/field/trips", { schema: z.array(fieldTripSchema), signal }),
+    roster: (tripId: string, signal?: AbortSignal) => request(`/field/trips/${tripId}/roster`, { schema: rosterSchema, signal }),
+    sendScans: (tripId: string, scans: Scan[]) => request(`/field/trips/${tripId}/scans`, { method: "POST", body: { scans }, schema: scanResultSchema }),
+    sheet: (tripId: string, signal?: AbortSignal) => requestFile(`/field/trips/${tripId}/sheet`, signal),
+    arrivals: (tripId: string, signal?: AbortSignal) => request(`/field/trips/${tripId}/arrivals`, { schema: z.array(arrivalSchema), signal }),
+    sendArrival: (tripId: string, input: ArrivalInput) => request(`/field/trips/${tripId}/arrivals`, { method: "POST", body: input, schema: z.array(arrivalSchema) }),
+    album: (tripId: string, signal?: AbortSignal) => request(`/field/trips/${tripId}/album`, { schema: z.array(albumPhotoSchema), signal }),
+    /** `blurred` is a very small copy for families who may not see this photo (OFF-05). */
+    addPhoto: (tripId: string, { id, file, blurred, bookingIds }: { id: string; file: File; blurred: File; bookingIds: string[] }) => {
+      const form = toForm(file, { id });
+      form.set("blurred", blurred);
+      for (const bookingId of bookingIds) form.append("bookingIds", bookingId);
+      return request(`/field/trips/${tripId}/album`, { method: "POST", body: form, schema: z.array(albumPhotoSchema) });
+    },
+    tagPhoto: (tripId: string, photoId: string, bookingIds: string[]) => request(`/field/trips/${tripId}/album/${photoId}`, { method: "PATCH", body: { bookingIds }, schema: z.array(albumPhotoSchema) }),
+    removePhoto: (tripId: string, photoId: string) => request(`/field/trips/${tripId}/album/${photoId}`, { method: "DELETE", schema: z.array(albumPhotoSchema) }),
   },
   directory: {
     schools: (params: ListParams, signal?: AbortSignal) => request(`/schools${toQuery(params)}`, { schema: schoolPageSchema, signal }),

@@ -8,6 +8,7 @@ import { settingsMock } from "./settings";
 import { directoryMock } from "./directory";
 import { documentsMock } from "./documents";
 import { exportsMock } from "./exports";
+import { fieldMock } from "./field";
 import { overviewMock } from "./overview";
 import { remindersMock } from "./reminders";
 import { paymentsMock } from "./payments";
@@ -36,6 +37,7 @@ export const mockApi: AdminApi = {
   audit: auditMock,
   content: contentMock,
   logistics: logisticsMock,
+  field: fieldMock,
   payments: paymentsMock,
   reminders: remindersMock,
   savedViews: savedViewsMock,

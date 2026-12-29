@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { scanSchema } from "@/lib/api/schemas/field";
 import { scopeSchema } from "@/lib/api/schemas/admin";
 import { isoDate } from "@/lib/api/schemas/common";
 import { bookingDetailSchema, bookingStatusSchema, genderSchema } from "@/lib/api/schemas/booking";
@@ -151,7 +152,12 @@ const columnIds = z.array(z.string().max(50)).max(100);
 export const exportQueryInput = z.object({ format });
 export const exportInput = z.object({ format, params: listParams.default({}), columns: columnIds.optional(), target: targetInput.optional() });
 
+/* ---- Trip day ---- */
+export const scansInput = z.object({ scans: z.array(scanSchema).max(1000) });
+export const tagsInput = z.object({ bookingIds: z.array(z.string().max(64)).max(500) });
+
 /* ---- Public website ---- */
+export const photoConsentInput = z.object({ consent: z.boolean() });
 
 const fullName = (message: string) => z.string().trim().max(200).regex(/\S\s+\S/, message);
 const choice = (message: string) => z.string().trim().min(1, message).max(200);

@@ -50,6 +50,13 @@
       "when": 1798566897847,
       "tag": "0006_file_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798567702075,
+      "tag": "0007_trip_day",
+      "breakpoints": true
     }
   ]
 }
