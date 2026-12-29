@@ -12,9 +12,9 @@ const SYSTEM = "TripIt";
 
 type Entry = Pick<AuditRow, "area" | "record" | "action"> & Partial<Pick<AuditRow, "before" | "after" | "reason">>;
 
-/** Give it the transaction of the change, so one is never saved without the other. */
-export async function addAudit(tx: Executor, staff: Staff | null, { record, ...entry }: Entry): Promise<void> {
-  await tx.insert(auditLog).values({ ...entry, recordId: record.id, recordLabel: record.label, actorId: staff?.user.id, by: staff?.user.name ?? SYSTEM });
+/** Give it the transaction of the change, so one is never saved without the other. `by` is a name when it was a family. */
+export async function addAudit(tx: Executor, by: Staff | string | null, { record, ...entry }: Entry): Promise<void> {
+  await tx.insert(auditLog).values({ ...entry, recordId: record.id, recordLabel: record.label, actorId: typeof by === "object" ? by?.user.id : null, by: typeof by === "string" ? by : (by?.user.name ?? SYSTEM) });
 }
 
 export async function listAudit(staff: Staff, request: Request): Promise<Page<AuditRow>> {

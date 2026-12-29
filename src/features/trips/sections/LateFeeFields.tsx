@@ -2,7 +2,7 @@
 
 import { MoneyInput, NumberInput, PercentInput, RadioCards, Select } from "@/components/ui";
 import type { LateFeeRule } from "@/lib/api/schemas/trip";
-import { exampleLateFee } from "@/lib/lateFee";
+import { lateFeeFor } from "@/lib/lateFee";
 import { formatEgp } from "@/lib/money";
 
 export interface LateFeeDraft {
@@ -77,7 +77,7 @@ export function LateFeeFields({ draft, set, errors, example }: { draft: LateFeeD
       )}
       {isReady && example ? (
         <p className="text-sm text-muted">
-          For example, {formatEgp(example)} paid {days} days late costs {formatEgp(exampleLateFee(toLateFee(draft), example, days))} more.
+          For example, {formatEgp(example)} paid {days} days late costs {formatEgp(lateFeeFor(toLateFee(draft), example, days))} more.
         </p>
       ) : null}
     </>

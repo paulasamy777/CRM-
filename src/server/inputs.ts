@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { scopeSchema } from "@/lib/api/schemas/admin";
 import { isoDate } from "@/lib/api/schemas/common";
-import { genderSchema } from "@/lib/api/schemas/booking";
+import { bookingDetailSchema, bookingStatusSchema, genderSchema } from "@/lib/api/schemas/booking";
 import { contentSchema } from "@/lib/api/schemas/content";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
@@ -28,6 +28,11 @@ export const roleSaveInput = roleInput.extend({ version });
 
 export const versionInput = z.object({ version });
 
+const mobile = z.string().max(40).transform((text, context) => {
+  const found = parseEgyptianMobile(text);
+  if (!found) context.addIssue({ code: "custom", message: "Enter a mobile number like 01xxxxxxxxx or +20." });
+  return found ?? z.NEVER;
+});
 /** A coordinator can have a landline or a number from abroad, so only the obvious mistakes are refused. */
 const phone = z.string().trim().regex(/^[+\d][\d\s()-]{6,24}$/, "Check this phone number");
 const code = z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{4,20}$/, "Use 4 to 20 letters, numbers or dashes");
@@ -72,15 +77,37 @@ export const ruleInput = estimateRuleSchema.omit({ id: true, version: true, stat
 export const ruleSaveInput = estimateRuleSchema.omit({ id: true }).partial().extend({ version });
 export const adjustmentsInput = adjustmentsSchema.extend({ version, peakMonths: z.array(z.number().int().min(1).max(12)) });
 
+const reason = z.string().trim().min(1, "Write the reason").max(1000);
+export const reasonInput = z.object({ reason });
+const ids = z.array(z.string()).max(5000);
+/** Ticked rows, or the filter that finds them. */
+export const targetInput = z.union([
+  z.object({ ids }),
+  z.object({ filter: z.object({ q: z.string().optional(), view: z.string().optional(), sort: z.string().optional(), from: isoDate.optional(), to: isoDate.optional(), filters: z.record(z.string(), z.array(z.string())).optional() }) }),
+]);
+
+const optionalText = z.string().trim().max(1000);
+const { traveller } = bookingDetailSchema.shape;
+const bookingContact = z.object({ name, phone });
+const bookingEdit = z.object({
+  version,
+  reason,
+  traveller: traveller.extend({ name, nationality: name, idNumber: z.string().trim().min(4, "Check this number").max(30), email: z.email("Check this email"), grade: z.string().trim().max(50).nullable() }).partial().optional(),
+  emergency: bookingContact.optional(),
+  guardian: bookingContact.nullable().optional(),
+  health: z.object({ dietary: optionalText, medical: optionalText, requests: optionalText }).partial().optional(),
+});
+/** One address for two saves: a field in the table, or a group of facts with a reason. */
+export const bookingPatchInput = z.union([bookingEdit, z.object({ dietary: optionalText })]);
+export const noteInput = z.object({ text: z.string().trim().min(1, "Write the note").max(5000) });
+export const holdInput = z.object({ version, hours: z.number().int().min(1).max(720), reason });
+export const bulkBookingsInput = z.object({ action: z.literal("status"), target: targetInput, status: bookingStatusSchema, reason });
+export const familyInput = z.object({ version, name: name.regex(/\S\s+\S/, "Write the first and the last name"), phone: mobile, reason });
+
 /* ---- Public website ---- */
 
 export const schoolCodeInput = z.object({ code: z.string().max(40) });
 
-const mobile = z.string().max(40).transform((text, context) => {
-  const found = parseEgyptianMobile(text);
-  if (!found) context.addIssue({ code: "custom", message: "Enter a mobile number like 01xxxxxxxxx or +20." });
-  return found ?? z.NEVER;
-});
 const familyEmail = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(320));
 const familyPassword = z.string().min(8, "Use at least 8 characters.").max(200);
 const oneTimeCode = z.string().max(20).transform((text) => text.replace(/\s/g, "")).pipe(z.string().regex(/^\d{6}$/, "Enter the 6-digit code."));
