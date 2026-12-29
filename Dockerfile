@@ -18,6 +18,8 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 # The server brings the database up to date when it starts.
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+# Fonts for the PDFs.
+COPY --from=build --chown=node:node /app/assets ./assets
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

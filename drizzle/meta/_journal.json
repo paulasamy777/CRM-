@@ -43,6 +43,13 @@
       "when": 1798564562689,
       "tag": "0005_refund_parts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798566897847,
+      "tag": "0006_file_expiry",
+      "breakpoints": true
     }
   ]
 }

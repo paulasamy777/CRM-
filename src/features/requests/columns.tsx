@@ -8,7 +8,7 @@ import { describeDue } from "@/lib/due";
 import { formatEgp } from "@/lib/money";
 import { routes } from "@/lib/routes";
 import { useNow } from "@/lib/useNow";
-import { askedFor, QUOTE_STATUS, sourceLabel, tripLength } from "./text";
+import { askedFor, QUOTE_STATUS, sourceLabel, tripLength } from "@/lib/requestText";
 
 const NONE = <span className="text-muted">—</span>;
 

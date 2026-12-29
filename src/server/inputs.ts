@@ -84,10 +84,8 @@ const reason = z.string().trim().min(1, "Write the reason").max(1000);
 export const reasonInput = z.object({ reason });
 const ids = z.array(z.string()).max(5000);
 /** Ticked rows, or the filter that finds them. */
-export const targetInput = z.union([
-  z.object({ ids }),
-  z.object({ filter: z.object({ q: z.string().optional(), view: z.string().optional(), sort: z.string().optional(), from: isoDate.optional(), to: isoDate.optional(), filters: z.record(z.string(), z.array(z.string())).optional() }) }),
-]);
+const listParams = z.object({ q: z.string().optional(), view: z.string().optional(), sort: z.string().optional(), from: isoDate.optional(), to: isoDate.optional(), filters: z.record(z.string(), z.array(z.string())).optional() });
+export const targetInput = z.union([z.object({ ids }), z.object({ filter: listParams })]);
 
 const optionalText = z.string().trim().max(1000);
 const { traveller } = bookingDetailSchema.shape;
@@ -147,6 +145,11 @@ export const reminderInput = z.object({ kind: z.enum(["payment", "document"]), t
 const viewFields = z.object({ query: z.string().max(4000), layout: tableLayoutSchema.nullable() });
 export const viewInput = viewFields.extend({ table: z.string().min(1).max(50), name: name.max(60) });
 export const viewSaveInput = viewFields.partial();
+
+const format = z.enum(["xlsx", "pdf", "zip"]);
+const columnIds = z.array(z.string().max(50)).max(100);
+export const exportQueryInput = z.object({ format });
+export const exportInput = z.object({ format, params: listParams.default({}), columns: columnIds.optional(), target: targetInput.optional() });
 
 /* ---- Public website ---- */
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { expireHolds } from "./bookings";
 import { deleteOldDocuments } from "./documents";
+import { deleteExpiredFiles } from "./files";
 import { runJobs } from "./jobs";
 import { sendDueReminders } from "./reminders";
 
@@ -32,4 +33,5 @@ export function startWorker(): void {
   repeat(expireHolds, SWEEP_EVERY);
   repeat(sendDueReminders, REMIND_EVERY);
   repeat(deleteOldDocuments, CLEAN_EVERY);
+  repeat(deleteExpiredFiles, CLEAN_EVERY);
 }

@@ -12,7 +12,7 @@ import type { RequestOptions } from "@/lib/api/schemas/request";
 import { useSession } from "@/lib/auth/SessionProvider";
 import { cairoDate } from "@/lib/dates";
 import { parseEgyptianMobile } from "@/lib/phone";
-import { SOURCES } from "./text";
+import { SOURCES } from "@/lib/requestText";
 
 const count = (message: string) => z.number({ error: message }).int().min(1, message);
 

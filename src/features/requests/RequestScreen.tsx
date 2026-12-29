@@ -20,7 +20,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { RequestStatus } from "./columns";
 import { QuotePanel } from "./QuotePanel";
-import { formatMonth, sourceLabel, tripLength } from "./text";
+import { formatMonth, sourceLabel, tripLength } from "@/lib/requestText";
 
 const back = { href: routes.requests, label: "Requests" };
 const range = ({ min, max }: { min: number; max: number }) => (min === max ? formatEgp(min) : `${formatEgp(min)} – ${formatAmount(max)}`);

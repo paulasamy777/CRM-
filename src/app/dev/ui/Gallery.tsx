@@ -31,7 +31,7 @@ import {
 } from "@/components/ui";
 import { EmptyState, ErrorState, NoAccess, SkeletonRows } from "@/components/feedback";
 import { StatusChip } from "@/components/status/StatusChip";
-import { statuses, type StatusKind, type StatusOf } from "@/components/status/statuses";
+import { statuses, type StatusKind, type StatusOf } from "@/lib/statuses";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

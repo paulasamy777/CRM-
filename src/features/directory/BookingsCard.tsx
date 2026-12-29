@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ErrorState, Loading, Skeleton } from "@/components/feedback";
 import { StatusChip } from "@/components/status/StatusChip";
-import { bookingStatus, paymentStatus } from "@/components/status/statuses";
+import { bookingStatus, paymentStatus } from "@/lib/statuses";
 import { Card, CardHeader, Chip } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { api, type ListParams } from "@/lib/api";

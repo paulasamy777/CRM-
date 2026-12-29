@@ -8,7 +8,7 @@ import type { QuoteInput, RequestDetail } from "@/lib/api/schemas/request";
 import { formatDate } from "@/lib/dates";
 import { formatEgp } from "@/lib/money";
 import { describePlan } from "./plan";
-import { formatMonth, tripLength } from "./text";
+import { formatMonth, tripLength } from "@/lib/requestText";
 
 /** What the school will see. Nothing is sent without passing here. */
 export function QuotePreview({ request, quote, sending, error, onClose, onSend }: { request: RequestDetail; quote: QuoteInput; sending: boolean; error: unknown; onClose: () => void; onSend: () => void }) {

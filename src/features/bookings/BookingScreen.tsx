@@ -13,7 +13,7 @@ import { useBookingSaved, useMoneyChanged } from "@/components/payments/useBooki
 import { ReminderDialog } from "@/components/reminders/ReminderDialog";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { StatusChip } from "@/components/status/StatusChip";
-import { bookingStatus } from "@/components/status/statuses";
+import { bookingStatus } from "@/lib/statuses";
 import { Button, IconButton, Menu, MenuItem, ReasonDialog, Select, toast } from "@/components/ui";
 import { api, getErrorMessage } from "@/lib/api";
 import type { BookingAction, BookingDetail, Installment } from "@/lib/api/schemas/booking";
