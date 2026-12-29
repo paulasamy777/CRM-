@@ -4,6 +4,7 @@ import { asc, eq, lte, sql } from "drizzle-orm";
 import { db, type Executor } from "./db";
 import { serverEnv } from "./env";
 import { deliver } from "./messages";
+import { sendRefund } from "./refunds";
 import { jobs } from "./schema";
 
 const MAX_TRIES = 8;
@@ -38,6 +39,7 @@ export async function runJobs(): Promise<number> {
       if (!job) return false;
       try {
         if (job.kind === "revalidate") await revalidate(job.payload.tags as string[]);
+        else if (job.kind === "refund") await sendRefund(job.payload.cancellationId as string);
         else await deliver(tx, job.payload.messageId as string, job.tries + 1 >= MAX_TRIES);
         await tx.delete(jobs).where(eq(jobs.id, job.id));
       } catch (error) {

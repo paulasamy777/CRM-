@@ -1,0 +1,1 @@
+ALTER TABLE "cancellations" ADD COLUMN "refund_parts" jsonb DEFAULT '[]'::jsonb NOT NULL;

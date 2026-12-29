@@ -105,6 +105,11 @@ export const holdInput = z.object({ version, hours: z.number().int().min(1).max(
 export const bulkBookingsInput = z.object({ action: z.literal("status"), target: targetInput, status: bookingStatusSchema, reason });
 export const familyInput = z.object({ version, name: name.regex(/\S\s+\S/, "Write the first and the last name"), phone: mobile, reason });
 
+export const paymentInput = z.object({ installmentId: z.string(), method: z.enum(["instapay", "cash", "manual"]), amount: z.number().int().min(0).max(1_000_000_000), receivedOn: isoDate, note: z.string().trim().max(1000) });
+export const cancellationInput = z.object({ bookingId: z.string(), reason });
+export const declineInput = z.object({ version, reason });
+export const refundInput = z.object({ cancellationId: z.string(), version, amount: z.number().int().min(0), method: z.enum(["card", "hand"]), reason });
+
 /* ---- Public website ---- */
 
 const fullName = (message: string) => z.string().trim().max(200).regex(/\S\s+\S/, message);
@@ -165,3 +170,5 @@ export const setupInput = z.object({ phone: mobile, code: oneTimeCode, password:
 export const newPasswordInput = z.object({ current: z.string().max(200), password: familyPassword });
 export const codeInput = z.object({ code: oneTimeCode });
 export const guardianInput = z.object({ code: oneTimeCode, fullName: signature, relation: z.enum(["parent", "legal_guardian"]), idLast4: z.string().regex(/^\d{4}$/, "Enter the last 4 digits of your ID.").nullable() });
+export const payInput = z.object({ settle: z.enum(["next", "balance"]) });
+export const cancelRequestInput = z.object({ reason: z.string().trim().min(10, "Tell us a bit more, at least 10 characters.").max(1000, "Keep it under 1,000 characters.") });
