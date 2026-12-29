@@ -1,7 +1,8 @@
 import { expect, open, test } from "./fixtures";
 import { ROUTES } from "./routes";
 
-const PAGES = ROUTES.filter((route) => !route.startsWith("/dev/") && route !== "/no-access");
+/** Pages behind a permission that load data. */
+const PAGES = ROUTES.filter((route) => !route.startsWith("/dev/") && !["/no-access", "/set-password"].includes(route));
 const withMock = (route: string, state: string) => `${route}${route.includes("?") ? "&" : "?"}mock=${state}`;
 /** The first permission in the page guard. Staff and trip managers may open everything else. */
 const ADMIN_ONLY = /^\/(content|team|roles|settings|audit)/;
