@@ -30,6 +30,15 @@ test("a receipt with another amount warns, and accepting pays the installment", 
   await expect(page.getByText(/recorded for/)).toBeVisible();
 });
 
+test("a double click accepts a receipt once", async ({ page }) => {
+  await open(page, "/payments/receipts");
+  await page.getByRole("button", { name: /^Review the receipt/ }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Accept EGP/ }).dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Review the receipt/ })).toHaveCount(2);
+  await expect(page.getByText(/recorded for/)).toHaveCount(1);
+});
+
 test("an issue closes with a reason", async ({ page }) => {
   await open(page, "/payments/issues");
   await expect(page.getByText("USD 120")).toBeVisible();

@@ -41,7 +41,7 @@ export function Field({
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": noteId })}
       {error ? (
-        <p id={noteId} className="text-sm text-danger">
+        <p id={noteId} className="text-sm wrap-anywhere text-danger">
           {error}
         </p>
       ) : hint ? (

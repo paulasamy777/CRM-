@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./Spinner";
 
@@ -43,12 +43,22 @@ interface CommonProps {
 
 export type ButtonProps = ComponentProps<"button"> & CommonProps & { loading?: boolean };
 
-/** `loading` keeps the label, so the button does not change size while it waits. */
+/** The second click of a double click can land before the button shows that it is busy, or just after it is done. */
+function dropDoubleClick(event: MouseEvent) {
+  if (event.detail < 2) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/**
+ * `loading` keeps the label, so the button does not change size while it waits.
+ * A button that has it sends something, so a double click counts as one click.
+ */
 export function Button({
   variant,
   size,
   icon,
-  loading = false,
+  loading,
   className,
   children,
   type = "button",
@@ -61,6 +71,7 @@ export function Button({
       className={buttonClasses(variant, size, className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      onClickCapture={loading === undefined ? undefined : dropDoubleClick}
       {...props}
     >
       {loading ? <Spinner /> : icon}
