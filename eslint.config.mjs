@@ -5,12 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 
 const SRC = path.join(import.meta.dirname, "src");
 const LAYERS = ["lib", "components", "features", "app"];
-const SERVER_DOORS = ["instrumentation.ts"];
+const SERVER_DOORS = [path.join("lib", "auth", "session.ts"), "instrumentation.ts"];
 
 /**
  * Imports only point downwards: app → features → components → lib, and a feature never imports
- * another feature (design 3.3). The backend in src/server uses lib only, and only API routes and the
- * start of the server may use it, so no secret or query reaches a screen. It resolves the path, so "@/" and "../" imports are both checked.
+ * another feature (design 3.3). The backend in src/server uses lib only, and only API routes, the
+ * page session and the start of the server may use it, so no secret or query reaches a screen. It resolves the path, so "@/" and "../" imports are both checked.
  */
 const layers = {
   create(context) {

@@ -5,7 +5,7 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 ## Rules for every call
 
 - Base path: `/api/admin`, on the same host as the CRM. The session is an HttpOnly cookie.
-- Every write sends `X-CSRF-Token`, read from the `tripit_csrf` cookie. The cookie name is still to be agreed.
+- Every write sends `X-CSRF-Token`, read from the `tripit_csrf` cookie.
 - Calls that move money, and bulk sends, carry an `Idempotency-Key`. The same key must never act twice.
 - Money is an integer number of piastres. Days are `YYYY-MM-DD` on the Cairo calendar. Times are ISO 8601 with an offset.
 - A record that people edit has a `version`. A save sends the version it started from. Answer `409` when it is old.
@@ -234,3 +234,5 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 ## Going live
 
 Move one resource at a time, as in section 14.2 of the design: agree the shape, update the schema, make the mock pass it, then switch that resource to the real API and run the same browser tests.
+
+`NEXT_PUBLIC_USE_MOCK=mixed` uses the real API for the resources in `mixedApi` (`src/lib/api/index.ts`) and mock data for the rest.
