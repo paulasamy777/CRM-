@@ -1,3 +1,4 @@
+import { blankTrip } from "../../blankTrip";
 import { formatDate } from "../../dates";
 import { formatEgp } from "../../money";
 import type { AdminApi } from "../http";
@@ -5,7 +6,7 @@ import type { QuoteInput, RequestDetail, RequestRow, RequestStage } from "../sch
 import { addHistory, checkVersion, db, newId, type RequestRecord } from "./db";
 import { day, minutesFromNow, now } from "./db/clock";
 import { defaultInstallments } from "./db/requests";
-import { blankTrip } from "./db/trips";
+import { AGENCY_TERMS } from "./db/trips";
 import { invalid, listRows, mustFind, respond } from "./runtime";
 import { currentMockStaff } from "./session";
 
@@ -204,7 +205,7 @@ export const requestsMock: AdminApi["requests"] = {
         if (input.startDate > input.endDate) throw invalid("The trip ends before it starts.");
         if (quote?.status !== "approved") throw invalid("Only an approved quote can become a trip.");
         const tripId = newId("trp");
-        const trip = blankTrip(tripId, { ...input, destination: record.destination });
+        const trip = blankTrip(tripId, AGENCY_TERMS, { ...input, destination: record.destination });
         trip.pricing = {
           ...trip.pricing,
           price: quote.pricePerStudent,

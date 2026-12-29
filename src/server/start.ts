@@ -3,14 +3,14 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { addDays, cairoDate } from "@/lib/dates";
+import { DEFAULT_ADJUSTMENTS, defaultSettings, defaultTemplates } from "@/lib/defaults";
 import { PERMISSIONS, STAFF, TRIP_MANAGER } from "@/lib/auth/permissions";
 import { db, pool, type Tx } from "./db";
 import { serverEnv } from "./env";
-import { roles, staffUsers, trips } from "./schema";
+import { roles, singletons, staffUsers, templates } from "./schema";
 import { hashPassword } from "./secrets";
 
-/** Runs once when the server starts: the tables, the five default roles, and the first person who can sign in. */
+/** Runs once when the server starts: the tables, the default roles, settings and messages, and the first person who can sign in. */
 export async function start(): Promise<void> {
   const client = await pool().connect();
   try {
@@ -19,6 +19,7 @@ export async function start(): Promise<void> {
     await migrate(drizzle(client), { migrationsFolder: path.join(process.cwd(), "drizzle") });
     await db().transaction(async (tx) => {
       await addDefaultRoles(tx);
+      await addDefaults(tx);
       const [{ people }] = await tx.select({ people: sql<number>`count(*)::int` }).from(staffUsers);
       if (!people) await addFirstPeople(tx);
     });
@@ -42,23 +43,26 @@ async function addDefaultRoles(tx: Tx) {
     .onConflictDoNothing();
 }
 
+/** Settings and messages to start with. What staff changed stays. */
+async function addDefaults(tx: Tx) {
+  const { version: _version, ...settings } = defaultSettings();
+  await tx
+    .insert(singletons)
+    .values([
+      { key: "settings", data: settings },
+      { key: "estimate-adjustments", data: DEFAULT_ADJUSTMENTS },
+      { key: "content", data: { gallery: [], films: [], stats: [], partners: [], faq: { parents: [], schools: [], students: [] }, contact: { online: false, line: "", whatsapp: null, phone: null, email: null, instagram: null, tiktok: null } } },
+    ])
+    .onConflictDoNothing();
+  await tx.insert(templates).values(defaultTemplates().map(({ id, subject, body }) => ({ id, subject, body }))).onConflictDoNothing();
+}
+
 /** An empty database only. After that, people come from the Team page. */
 async function addFirstPeople(tx: Tx) {
   const { FIRST_ADMIN_EMAIL, FIRST_ADMIN_PASSWORD, DEMO_PASSWORD } = serverEnv();
   if (DEMO_PASSWORD) {
-    // Made-up names (ENG-15), the same people as in the mock data.
-    const passwordHash = await hashPassword(DEMO_PASSWORD);
-    const person = (id: string, name: string, email: string, roleId: string) => ({ id, name, email, roleId, status: "active" as const, passwordHash });
-    await tx.insert(staffUsers).values([
-      person("usr-mariam", "Mariam Adel", "admin@example.com", "role-admin"),
-      person("usr-karim", "Karim Fouad", "staff@example.com", "role-staff"),
-      person("usr-salma", "Salma Nabil", "manager@example.com", "role-manager"),
-    ]);
-    const trip = (id: string, name: string, startsIn: number, days: number, managerId: string | null) => ({ id, name, status: "published" as const, startDate: addDays(cairoDate(), startsIn), endDate: addDays(cairoDate(), startsIn + days - 1), managerId });
-    await tx.insert(trips).values([
-      trip("trp-fayoum-desert-escape", "Fayoum Desert Escape", 70, 3, null),
-      trip("trp-sokhna-sea-days", "Sokhna Sea Days", 45, 2, "usr-salma"),
-    ]);
+    const { addDemoData } = await import("./demo");
+    await addDemoData(tx, DEMO_PASSWORD);
   } else if (FIRST_ADMIN_EMAIL && FIRST_ADMIN_PASSWORD) {
     await tx.insert(staffUsers).values({ id: "usr-first-admin", name: "Admin", email: FIRST_ADMIN_EMAIL.trim().toLowerCase(), roleId: "role-admin", status: "active", passwordHash: await hashPassword(FIRST_ADMIN_PASSWORD) });
   }

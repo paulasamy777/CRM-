@@ -22,7 +22,7 @@ describe.skipIf(!url)("the team", () => {
   it("invites someone, who sets a password once and signs in", async () => {
     const added = await api.team.invite(person);
     expect(added).toMatchObject({ status: "invited", email: "person@example.com", trips: [{ name: "Sokhna Sea Days" }] });
-    expect((await find("usr-salma")).trips).toEqual([]);
+    expect((await find("usr-salma")).trips.map((trip) => trip.name)).not.toContain("Sokhna Sea Days");
     const token = inviteToken();
     await api.session.setPassword({ token, password: "my-new-password" });
     await expect(api.session.setPassword({ token, password: "another-password" })).rejects.toEqual(failsWith(422));
@@ -48,9 +48,9 @@ describe.skipIf(!url)("the team", () => {
     await expect(api.team.invite(person)).rejects.toEqual(failsWith(500));
     log.mockRestore();
     await expect(api.team.invite({ ...person, email: "STAFF@example.com" })).rejects.toEqual(failsWith(422));
-    expect((await api.team.get()).members).toHaveLength(3);
-    expect((await find("usr-salma")).trips).toHaveLength(1);
-    expect((await api.audit.list({})).rowCount).toBe(0);
+    expect((await api.team.get()).members).toHaveLength(6);
+    expect((await find("usr-salma")).trips.map((trip) => trip.name)).toContain("Sokhna Sea Days");
+    expect((await api.audit.list({ q: "Test Person" })).rowCount).toBe(0);
   });
   it("takes access away at once, and gives it back", async () => {
     const staff = await signInAs("staff@example.com");
@@ -100,6 +100,8 @@ describe.skipIf(!url)("the team", () => {
 
   it("offers only trips that have not ended", async () => {
     await db().update(trips).set({ endDate: "2020-01-02", startDate: "2020-01-01" }).where(eq(trips.id, "trp-sokhna-sea-days"));
-    expect((await api.team.get()).trips.map((trip) => trip.name)).toEqual(["Fayoum Desert Escape"]);
+    const names = (await api.team.get()).trips.map((trip) => trip.name);
+    expect(names).toContain("Fayoum Desert Escape");
+    expect(names).not.toContain("Sokhna Sea Days");
   });
 });

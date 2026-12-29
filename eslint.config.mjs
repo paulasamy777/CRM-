@@ -28,8 +28,8 @@ const layers = {
       const mayUseServer = fromLayer === "server" || (fromLayer === "app" && fromFeature === "api") || SERVER_DOORS.includes(path.relative(SRC, context.filename));
       if (toLayer === "server" && !mayUseServer) {
         context.report({ node, message: "Only API routes use src/server. A screen calls lib/api." });
-      } else if (fromLayer === "server" && (["app", "features", "components"].includes(toLayer) || target.includes(path.join("api", "mock")))) {
-        context.report({ node, message: "src/server uses lib only, and never the mock data." });
+      } else if (fromLayer === "server" && (["app", "features", "components"].includes(toLayer) || (target.includes(path.join("api", "mock")) && fromFeature !== "demo.ts"))) {
+        context.report({ node, message: "src/server uses lib only, and only demo.ts reads the mock data." });
       } else if (LAYERS.indexOf(toLayer) > LAYERS.indexOf(fromLayer) && LAYERS.includes(fromLayer)) {
         context.report({ node, message: `${fromLayer} must not import from ${toLayer}. Imports only point downwards.` });
       } else if (fromLayer === "features" && toLayer === "features" && fromFeature !== toFeature) {
