@@ -1,10 +1,11 @@
 import { currentMockStaff } from "../session";
+import { conflict } from "../runtime";
 import { now } from "./clock";
 import { seedBookings } from "./bookings";
 import { seedCancellations, seedStaff, seedTasksDone } from "./other";
 import { seedRequests } from "./requests";
 import { schools, seedTrips } from "./trips";
-import type { BookingRecord, FamilyRecord, TripRecord } from "./types";
+import type { BookingRecord, FamilyRecord, HistoryRecord, TripRecord } from "./types";
 
 function createDb() {
   const trips = seedTrips();
@@ -43,10 +44,15 @@ export const codeOf = (booking: BookingRecord) => `TP-${booking.number}`;
 let nextId = 1;
 export const newId = (prefix: string) => `${prefix}-new-${nextId++}`;
 
-/** Every change to a booking leaves a line with who, when, before, after and why (RBAC-06). */
-export function addHistory(booking: BookingRecord, entry: { action: string; before?: string | null; after?: string | null; reason?: string | null }) {
-  booking.version += 1;
-  booking.history.push({ id: newId("his"), at: now(), by: currentMockStaff().user.name, before: null, after: null, reason: null, ...entry });
+/** An old version means someone else saved in between (design 6.5). */
+export function checkVersion(record: { version: number }, version: number) {
+  if (record.version !== version) throw conflict("Someone else changed this a moment ago. Load the latest version, then try again.");
+}
+
+/** Every change to a record leaves a line with who, when, before, after and why (RBAC-06). */
+export function addHistory(record: { version: number; history: HistoryRecord[] }, entry: { action: string; before?: string | null; after?: string | null; reason?: string | null }) {
+  record.version += 1;
+  record.history.push({ id: newId("his"), at: now(), by: currentMockStaff().user.name, before: null, after: null, reason: null, ...entry });
 }
 export type * from "./types";
 export type { RequestRecord } from "./requests";

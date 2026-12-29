@@ -1,6 +1,5 @@
 import type { Task } from "@/lib/api/schemas/overview";
 import { cairoDate, formatWeekday } from "@/lib/dates";
-import type { Tone } from "@/components/ui/Chip";
 
 /** "Fri 12 Mar 2027" → "Fri 12 Mar" */
 const shortDay = (date: string) => formatWeekday(date).split(" ").slice(0, 3).join(" ");
@@ -11,8 +10,14 @@ function minutesText(minutes: number): string {
   return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${Math.floor(minutes / 60)} h`;
 }
 
-/** What a task says about time, and how loud it says it. No tone means plain text. */
-export function describeDue(task: Pick<Task, "due" | "dueAt">, now: Date): { text: string; tone?: Tone } {
+export interface Due {
+  text: string;
+  /** No tone means plain text. */
+  tone?: "danger" | "warning";
+}
+
+/** What a task says about time, and how loud it says it. */
+export function describeDue(task: Pick<Task, "due" | "dueAt">, now: Date): Due {
   const minutes = Math.round((Date.parse(task.dueAt) - now.getTime()) / 60_000);
   const dueDay = cairoDate(new Date(task.dueAt));
   const today = cairoDate(now);

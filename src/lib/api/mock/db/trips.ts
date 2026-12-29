@@ -1,5 +1,6 @@
 import type { LateFeeRule, Meal, TripDay } from "../../schemas/trip";
-import { at, day } from "./clock";
+import { daysBetween } from "../../../dates";
+import { at, day, now } from "./clock";
 import type { SchoolRecord, TripRecord } from "./types";
 
 const EGP = 100;
@@ -289,3 +290,44 @@ const seeds: Seed[] = [
 ];
 
 export const seedTrips = (): TripRecord[] => seeds.map(buildTrip);
+
+/** A new draft with nothing filled in but the basics. */
+export function blankTrip(id: string, basics: Pick<TripRecord["basics"], "name" | "destination" | "startDate" | "endDate">): TripRecord {
+  const count = daysBetween(basics.startDate, basics.endDate) + 1;
+  return {
+    id,
+    version: 1,
+    status: "draft",
+    updatedAt: now(),
+    basics: { ...basics, description: "", photos: [], manager: null },
+    itinerary: {
+      days: Array.from({ length: count }, (_, i) => dayRow(`${id}-day-${i + 1}`, "", [], [], null)),
+      transportAndStay: [],
+      included: [],
+      notIncluded: [],
+      importantInfo: [],
+    },
+    pricing: { price: 0, freeTeacherSeats: 0, addons: [], refundTiers: [] },
+    payments: {
+      payInFull: true,
+      deposit: false,
+      installments: [],
+      lateFee: { kind: "none" },
+      payInFullDiscount: null,
+      discountOnEarlyPayoff: false,
+      siblingDiscount: null,
+      siblingStacks: false,
+      methods: { card: true, instapay: true, cash: true },
+    },
+    documents: {
+      required: false,
+      deadline: null,
+      reviewer: null,
+      agencyTerms: { version: "3", updatedAt: at(-120, "10:00"), fileName: "tripit-terms-v3.pdf" },
+      schoolTerms: null,
+      requireGuardian: false,
+    },
+    room: { enabled: false, opensAt: null, closesAt: null, peerLimit: 1, closedByStaff: false },
+    visibility: { audience: "public", school: null, code: null, privateLink: null, seats: 0, bookingClosesAt: null, showSpotsLeft: true },
+  };
+}

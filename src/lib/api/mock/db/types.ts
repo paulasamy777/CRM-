@@ -1,6 +1,7 @@
 import type { IsoDate, IsoDateTime } from "../../../dates";
 import type { Piastres } from "../../../money";
 import type { BookingStatus, DocumentStatus, Gender, PaymentMethod, PermissionStatus } from "../../schemas/booking";
+import type { HistoryEntry } from "../../schemas/common";
 import type { Trip } from "../../schemas/trip";
 
 /** What the mock server stores. Endpoints turn these records into the shapes in `schemas/`. */
@@ -59,15 +60,7 @@ export interface DocumentRecord {
   reviewedAt: IsoDateTime | null;
 }
 
-export interface HistoryRecord {
-  id: string;
-  at: IsoDateTime;
-  by: string;
-  action: string;
-  before: string | null;
-  after: string | null;
-  reason: string | null;
-}
+export type HistoryRecord = HistoryEntry;
 
 export interface BookingRecord {
   id: string;

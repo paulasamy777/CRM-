@@ -14,7 +14,7 @@ import { formatTime } from "@/lib/dates";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { useNow } from "@/lib/useNow";
-import { describeDue } from "./due";
+import { describeDue } from "@/lib/due";
 
 const GROUPS = [
   { key: "now", label: "Now" },
