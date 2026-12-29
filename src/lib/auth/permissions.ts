@@ -35,3 +35,25 @@ export const PERMISSIONS = [
 
 export const permissionSchema = z.enum(PERMISSIONS);
 export type PermissionKey = z.infer<typeof permissionSchema>;
+
+/** What the default Staff and Trip manager roles start with (SRS 2). An Admin can change them. */
+export const STAFF: PermissionKey[] = [
+  "today.view",
+  "requests.view",
+  "requests.manage",
+  "bookings.view",
+  "bookings.manage",
+  "documents.review",
+  "payments.view",
+  "payments.record",
+  "trips.view",
+  "trips.manage",
+  "logistics.view",
+  "logistics.manage",
+  "schools.view",
+  "families.view",
+  "directory.manage",
+  "reports.view",
+  "exports.run",
+];
+export const TRIP_MANAGER: PermissionKey[] = ["today.view", "bookings.view", "trips.view", "logistics.view", "logistics.manage", "field.use"];

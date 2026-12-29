@@ -13,6 +13,15 @@ npm run test:e2e # browser tests, on a build made with NEXT_PUBLIC_USE_MOCK=true
 
 Development uses mock data, so no backend is needed. Add `?mock=slow`, `empty`, `error`, `forbidden` or `conflict` to any address to see that state. See `.env.example` for the settings.
 
+### The database
+
+The backend is being built in this repository and no screen uses it yet. With `DATABASE_URL` set to a PostgreSQL 16 database, the server creates and updates the tables when it starts. See `.env.example`.
+
+```sh
+TEST_DATABASE_URL=postgres://... npm test   # also runs the database tests. They empty that database
+npm run db:generate                         # writes a migration after a change to src/server/schema.ts
+```
+
 ## Where things go
 
 ```
@@ -21,6 +30,8 @@ src/
   features/    one folder per area. A feature never imports another feature
   components/  shared UI with no knowledge of any one feature
   lib/         API client, query keys, auth, formatting
+  server/      the backend. No screen may import it
+drizzle/       database migrations
 ```
 
 Imports only point downwards: app, features, components, lib. ESLint enforces it.
