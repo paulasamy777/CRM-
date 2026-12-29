@@ -1,3 +1,4 @@
+import { blankTrip } from "../../blankTrip";
 import { cairoDate } from "../../dates";
 import { formatEgp } from "../../money";
 import { followPrice } from "../../plan";
@@ -6,7 +7,7 @@ import type { AdminApi } from "../http";
 import type { Trip, TripAction, TripDetail, TripRow, TripStatus } from "../schemas/trip";
 import { addAudit, checkVersion, db, newId, seatsBooked, takesSeat, type TripRecord } from "./db";
 import { now } from "./db/clock";
-import { blankTrip } from "./db/trips";
+import { AGENCY_TERMS } from "./db/trips";
 import { invalid, listRows, mustFind, respond } from "./runtime";
 import { currentMockStaff } from "./session";
 
@@ -101,7 +102,7 @@ export const tripsMock: AdminApi["trips"] = {
     respond(
       () => {
         if (input.startDate < cairoDate()) throw invalid("This day has passed.");
-        const trip = blankTrip(newId("trp"), input);
+        const trip = blankTrip(newId("trp"), AGENCY_TERMS, input);
         db().trips.push(trip);
         addAudit({ area: "trip", record: { id: trip.id, label: input.name }, action: "Trip added" });
         return { id: trip.id };

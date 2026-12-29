@@ -57,8 +57,8 @@ describe.skipIf(!url)("the database", () => {
   it("adds demo people and trips only when it is asked to", async () => {
     vi.stubEnv("DEMO_PASSWORD", "a-demo-password");
     await start();
-    expect(await db().select().from(staffUsers)).toHaveLength(3);
-    expect(await db().select().from(trips)).toHaveLength(2);
+    expect(await db().select().from(staffUsers)).toHaveLength(6);
+    expect(await db().select().from(trips)).toHaveLength(8);
   });
 
   it("refuses two roles with one name, and a role that somebody still has", async () => {
@@ -74,9 +74,10 @@ describe.skipIf(!url)("the database", () => {
   });
 
   it("refuses an email in capitals, and a trip that ends before it starts", async () => {
+    vi.stubEnv("DEMO_PASSWORD", "a-demo-password");
     await start();
     await expect(db().insert(staffUsers).values({ id: "x", name: "X", email: "X@example.com", roleId: "role-staff", status: "invited" })).rejects.toThrow();
-    await expect(db().insert(trips).values({ id: "x", name: "X", startDate: "2027-01-02", endDate: "2027-01-01" })).rejects.toThrow();
+    await expect(db().update(trips).set({ startDate: "2027-01-02", endDate: "2027-01-01" })).rejects.toThrow();
   });
 
   it("never changes or deletes a line of the audit log", async () => {

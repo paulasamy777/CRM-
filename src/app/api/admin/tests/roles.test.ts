@@ -58,21 +58,21 @@ describe.skipIf(!url)("the audit log", () => {
 
   it("searches, filters, sorts and pages", async () => {
     for (const name of ["Guide 100%", "Photo-grapher", "Nurse"]) await api.roles.create({ name, scope: "all", permissions: [] });
-    const labels = async (params: Parameters<typeof api.audit.list>[0]) => (await api.audit.list(params)).rows.map((row) => row.record.label);
+    const labels = async (params: Parameters<typeof api.audit.list>[0]) => (await api.audit.list({ ...params, filters: { area: ["role"], ...params.filters } })).rows.map((row) => row.record.label);
     expect(await labels({})).toEqual(["Nurse", "Photo-grapher", "Guide 100%"]);
     expect(await labels({ sort: "at", page: 2, pageSize: 2 })).toEqual(["Nurse"]);
     expect(await labels({ q: "photogr" })).toEqual(["Photo-grapher"]);
     expect(await labels({ q: "%" })).toEqual(["Guide 100%"]);
-    expect(await labels({ filters: { area: ["team"] } })).toEqual([]);
+    expect(await labels({ filters: { area: ["school"] } })).toEqual([]);
     expect(await labels({ filters: { person: ["Mariam Adel"] } })).toHaveLength(3);
     expect(await labels({ from: "2020-01-01", to: "2020-12-31" })).toEqual([]);
-    expect(await api.audit.people()).toEqual(["Karim Fouad", "Mariam Adel", "Salma Nabil", "TripIt"]);
+    expect(await api.audit.people()).toEqual(["Aya Mounir", "Dina Magdy", "Hany Rushdy", "Karim Fouad", "Mariam Adel", "Salma Nabil", "TripIt"]);
   });
 
   it("uses the day in Cairo", async () => {
     await db().insert(auditLog).values({ at: new Date("2026-01-31T22:30:00Z"), by: "TripIt", area: "trip", recordId: "x", recordLabel: "Late", action: "Status" });
-    expect((await api.audit.list({ from: "2026-02-01", to: "2026-02-01" })).rowCount).toBe(1);
-    expect((await api.audit.list({ from: "2026-01-31", to: "2026-01-31" })).rowCount).toBe(0);
+    expect((await api.audit.list({ q: "Late", from: "2026-02-01", to: "2026-02-01" })).rowCount).toBe(1);
+    expect((await api.audit.list({ q: "Late", from: "2026-01-31", to: "2026-01-31" })).rowCount).toBe(0);
   });
 
   it("shows someone with their own trips only those", async () => {
@@ -80,6 +80,9 @@ describe.skipIf(!url)("the audit log", () => {
     await api.roles.save(manager.id, { ...manager, permissions: [...manager.permissions, "audit.view"] });
     for (const { id, name } of await db().select().from(trips)) await db().insert(auditLog).values({ by: "TripIt", area: "trip", recordId: id, recordLabel: name, action: "Status" });
     await signInAs(MANAGER);
-    expect((await api.audit.list({})).rows.map((row) => row.record.label)).toEqual(["Sokhna Sea Days"]);
+    const labels = (await api.audit.list({ pageSize: 200 })).rows.map((row) => row.record.label);
+    expect(labels).toContain("Sokhna Sea Days");
+    // Karim runs that one.
+    expect(labels).not.toContain("Ras Sudr Seniors");
   });
 });

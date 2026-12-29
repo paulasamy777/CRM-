@@ -1,0 +1,41 @@
+import type { Adjustments, Settings, Template } from "./api/schemas/settings";
+
+/** What a new system starts with. Staff change it in Settings. */
+export const defaultSettings = (): Settings => ({
+  version: 1,
+  requestEmails: ["requests@example.com", "admin@example.com"],
+  payments: { methods: { card: true, instapay: true, cash: true }, holdHours: { card: 24, cash: 48 } },
+  reminders: { installmentDays: [7, 1], installmentOverdue: true, documentDays: [14, 7, 1] },
+  retentionDays: 30,
+});
+
+/** From the approved Estimate rules screen. */
+export const DEFAULT_ADJUSTMENTS: Adjustments = { under30: 12, over80: -6, peak: 8, peakMonths: [3, 4], range: 6 };
+
+const field = {
+  booker: { key: "booker_name", label: "Who booked", sample: "Hala Mostafa" },
+  traveller: { key: "traveller_name", label: "Traveller", sample: "Omar Mostafa" },
+  trip: { key: "trip_name", label: "Trip", sample: "Fayoum Desert Escape" },
+  dates: { key: "trip_dates", label: "Trip dates", sample: "13 – 15 Mar 2027" },
+  code: { key: "booking_code", label: "Booking code", sample: "TP-10452" },
+  amount: { key: "amount_due", label: "Amount due", sample: "EGP 4,350" },
+  due: { key: "due_date", label: "Due date", sample: "15 Jan 2027" },
+  paid: { key: "amount_paid", label: "Amount paid", sample: "EGP 5,800" },
+  reason: { key: "reason", label: "Reason", sample: "The photo is blurry" },
+  link: { key: "link", label: "Link", sample: "https://tripit.example/b/TP-10452" },
+  otp: { key: "code", label: "Code", sample: "482 915" },
+};
+
+const template = (id: string, name: string, when: string, channel: Template["channel"], subject: string | null, body: string, fields: Template["fields"]): Template => ({ id, version: 1, name, when, channel, subject, body, fields });
+
+/** Every message TripIt sends (MSG-01). Staff change the words in Settings, never the fields. */
+export const defaultTemplates = (): Template[] => [
+  template("tpl-confirmed", "Booking confirmed", "After the first payment", "email", "{traveller_name} is going to {trip_name}", "Hi {booker_name},\n\n{traveller_name} has a seat on {trip_name}, {trip_dates}. Your booking code is {booking_code}.\n\nSee what is left to do: {link}", [field.booker, field.traveller, field.trip, field.dates, field.code, field.link]),
+  template("tpl-receipt", "Receipt", "After every payment", "email", "Receipt for {booking_code}", "Hi {booker_name},\n\nWe received {amount_paid} for {traveller_name} on {trip_name}.\n\nReceipt: {link}", [field.booker, field.traveller, field.trip, field.code, field.paid, field.link]),
+  template("tpl-installment", "Installment reminder", "Before an installment is due", "whatsapp", null, "Hi {booker_name}, {amount_due} for {traveller_name} on {trip_name} is due on {due_date}. Pay here: {link}", [field.booker, field.traveller, field.trip, field.amount, field.due, field.link]),
+  template("tpl-overdue", "Installment overdue", "Once, after the due date", "whatsapp", null, "Hi {booker_name}, {amount_due} for {trip_name} was due on {due_date}. Please pay here to keep the seat of {traveller_name}: {link}", [field.booker, field.traveller, field.trip, field.amount, field.due, field.link]),
+  template("tpl-id", "ID reminder", "Before the ID deadline", "whatsapp", null, "Hi {booker_name}, we still need the ID of {traveller_name} for {trip_name} by {due_date}. Upload it here: {link}", [field.booker, field.traveller, field.trip, field.due, field.link]),
+  template("tpl-id-rejected", "ID needs a new photo", "When staff reject an ID", "whatsapp", null, "Hi {booker_name}, we could not accept the ID of {traveller_name}. {reason}. Please send a new photo: {link}", [field.booker, field.traveller, field.trip, field.reason, field.link]),
+  template("tpl-guardian", "Guardian code", "When a guardian opens the permission slip", "whatsapp", null, "Your TripIt code is {code}. Use it to sign the permission slip of {traveller_name}.", [field.traveller, field.trip, field.otp]),
+  template("tpl-arrived", "Safe arrival", "When the trip manager sends it", "whatsapp", null, "Everyone on {trip_name} arrived safely.", [field.trip, field.dates]),
+];
