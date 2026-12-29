@@ -15,11 +15,20 @@ export const MANAGER = "manager@example.com";
 
 type Handler = (request: Request, context: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
-/** Every route file, with its path as a pattern: "./team/[id]/route.ts" answers "/team/usr-1". */
-const ROUTES = Object.entries(import.meta.glob<Record<string, Handler>>("../**/route.ts", { eager: true }))
-  .map(([file, handlers]) => ({ pattern: new RegExp(`^${file.replace(/^\.\./, "").replace(/\/route\.ts$/, "").replace(/\[(\w+)\]/g, "(?<$1>[^/]+)")}$`), handlers }))
-  // A fixed path comes before one with an id in it, as in Next.js.
-  .sort((a, b) => a.pattern.source.split("(?<").length - b.pattern.source.split("(?<").length);
+export type RouteFiles = Record<string, Record<string, Handler>>;
+
+/** Finds the route file for a path, as Next.js does: "./team/[id]/route.ts" answers "/team/usr-1", and a fixed name comes before one in brackets. */
+export function findRoute(routes: RouteFiles, path: string, method: string): { handler: Handler; params: Record<string, string> } {
+  const wanted = path.split("/").slice(1);
+  const found = Object.entries(routes)
+    .map(([file, handlers]) => ({ handlers, parts: file.split("/").slice(1, -1) }))
+    .filter(({ parts }) => parts.length === wanted.length && parts.every((part, index) => part.startsWith("[") || part === wanted[index]))
+    .toSorted((x, y) => (x.parts.findIndex((part) => part.startsWith("[")) + 1 || 99) < (y.parts.findIndex((part) => part.startsWith("[")) + 1 || 99) ? 1 : -1)[0];
+  if (!found?.handlers[method]) throw new Error(`No route for ${method} ${path}`);
+  return { handler: found.handlers[method], params: Object.fromEntries(found.parts.flatMap((part, index) => (part.startsWith("[") ? [[part.slice(1, -1), decodeURIComponent(wanted[index])]] : []))) };
+}
+
+const ROUTES = import.meta.glob("../**/route.ts", { eager: true }) as RouteFiles;
 
 /** The cookies of the browser that is calling now. */
 let jar: Record<string, string> = {};
@@ -30,19 +39,14 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("cookie", cookies());
   const request = new Request(`http://crm.test${path}`, { method: init.method, headers, body: init.body });
-  const { pathname } = new URL(request.url);
-  for (const { pattern, handlers } of ROUTES) {
-    const match = pattern.exec(pathname.replace("/api/admin", ""));
-    if (!match) continue;
-    const response = await handlers[request.method](request, { params: Promise.resolve({ ...match.groups }) });
-    for (const cookie of response.headers.getSetCookie()) {
-      const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!;
-      if (value) jar[name] = value;
-      else delete jar[name];
-    }
-    return response;
+  const { handler, params } = findRoute(ROUTES, new URL(request.url).pathname.replace("/api/admin", ""), request.method);
+  const response = await handler(request, { params: Promise.resolve(params) });
+  for (const cookie of response.headers.getSetCookie()) {
+    const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!;
+    if (value) jar[name] = value;
+    else delete jar[name];
   }
-  throw new Error(`No route for ${pathname}`);
+  return response;
 }
 
 /** Opens a new browser for this person. Keep the answer to come back to it later. */
