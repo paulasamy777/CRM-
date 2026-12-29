@@ -185,8 +185,30 @@
   html {
     background-color: var(--canvas);
     text-size-adjust: 100%;
-    scrollbar-color: var(--input-line) transparent;
-    scrollbar-width: thin;
+  }
+
+  /* Browsers with ::-webkit-scrollbar ignore it once the standard properties are set, and then show arrow buttons on Windows. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--input-line) transparent;
+      scrollbar-width: thin;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--input-line) content-box;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   body {

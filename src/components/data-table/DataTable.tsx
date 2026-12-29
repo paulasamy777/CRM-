@@ -8,6 +8,7 @@ import { columnOrderingFeature, columnSizingFeature, columnVisibilityFeature, ta
 import { ChevronDown, ChevronUp, GripVertical, Rows3, Rows4, SearchX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, type MouseEvent, type ReactNode } from "react";
+import { useDateRange } from "@/components/date-range/useDateRange";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/feedback";
 import { Button, Checkbox, IconButton } from "@/components/ui";
 import type { Page } from "@/lib/api";
@@ -69,6 +70,7 @@ export interface DataTableProps<T extends { id: string }> {
  */
 export function DataTable<T extends { id: string }>({ id, label, columns, list, query, views = ALL_ROWS, filters = NO_FILTERS, searchLabel, rowHref, isUrgent, empty, bulkActions, rowLabel, exportKind, summary }: DataTableProps<T>) {
   const router = useRouter();
+  const { setRange } = useDateRange();
   const rows = query.data?.rows ?? NO_ROWS;
   const defs = useMemo(
     () =>
@@ -155,6 +157,8 @@ export function DataTable<T extends { id: string }>({ id, label, columns, list, 
           />
         ) : list.page > 1 ? (
           <EmptyState title="This page is empty" action={<Button onClick={() => list.setPage(1)}>Go to the first page</Button>} />
+        ) : list.params.from ? (
+          <EmptyState title="Nothing in this period" description="The date filter hides the rest." action={<Button onClick={() => setRange("")}>Show all dates</Button>} />
         ) : (
           <EmptyState {...empty} />
         )

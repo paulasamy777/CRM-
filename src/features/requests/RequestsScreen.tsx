@@ -57,7 +57,7 @@ export function RequestsScreen() {
     <>
       <PageHeader
         title="Requests"
-        description="Trip requests from schools, closest reply first."
+        description="Trip requests from schools."
         badge={list.view === "new" ? null : <DateRangeChip />}
         actions={
           canManage ? (
