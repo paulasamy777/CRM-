@@ -34,6 +34,13 @@ export const queryKeys = {
     detail: (id: string) => ["documents", "detail", id] as const,
     queue: ["documents", "queue"] as const,
   },
+  trips: {
+    all: ["trips"] as const,
+    list: (params: ListParams) => ["trips", "list", params] as const,
+    options: ["trips", "options"] as const,
+    detail: (id: string) => ["trips", "detail", id] as const,
+    pairs: (id: string) => ["trips", "pairs", id] as const,
+  },
   payments: {
     all: ["payments"] as const,
     list: (params: ListParams) => ["payments", "list", params] as const,

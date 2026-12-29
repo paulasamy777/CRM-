@@ -10,6 +10,7 @@ import { requestsMock } from "./requests";
 import { savedViewsMock } from "./saved-views";
 import { searchMock } from "./search";
 import { sessionMock } from "./session";
+import { tripsMock } from "./trips";
 
 /** In-memory data. It starts fresh on every page reload. Names and numbers are invented (ENG-15). */
 export const mockApi: AdminApi = {
@@ -20,6 +21,7 @@ export const mockApi: AdminApi = {
   overview: overviewMock,
   requests: requestsMock,
   cancellations: cancellationsMock,
+  trips: tripsMock,
   payments: paymentsMock,
   reminders: remindersMock,
   savedViews: savedViewsMock,

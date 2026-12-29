@@ -32,11 +32,11 @@ export const formatShortDate = (date: IsoDate) => dateShort.format(utc(date));
 /** "Fri 12 Mar 2027". The weekday always comes from the date itself. */
 export const formatWeekday = (date: IsoDate) => dateWeekday.format(utc(date)).replace(",", "");
 
-/** "12 – 14 Mar", or "30 Mar – 2 Apr" */
+/** "12 – 14 Mar 2027", or "30 Dec 2026 – 2 Jan 2027" */
 export function formatDateRange(start: IsoDate, end: IsoDate): string {
-  if (start === end) return formatShortDate(start);
-  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
-  return `${sameMonth ? Number(start.slice(8)) : formatShortDate(start)} – ${formatShortDate(end)}`;
+  if (start === end) return formatDate(start);
+  const first = start.slice(0, 4) !== end.slice(0, 4) ? formatDate(start) : start.slice(0, 7) !== end.slice(0, 7) ? formatShortDate(start) : Number(start.slice(8));
+  return `${first} – ${formatDate(end)}`;
 }
 
 /** "7:05 PM" in Cairo */
