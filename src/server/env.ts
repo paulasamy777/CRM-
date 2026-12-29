@@ -13,6 +13,10 @@ const schema = z
     REVALIDATE_SECRET: z.string().min(32).optional(),
     FILE_SECRET: z.string().min(32).optional(),
     UPLOADS_DIR: z.string().default("./uploads"),
+    /** For a demo on a host without a disk of its own, such as Vercel. */
+    FILES_IN_DATABASE: z.enum(["true", "false"]).optional(),
+    /** The same database without a connection pooler in between, for the locks and the tables at the start. */
+    DATABASE_URL_UNPOOLED: text,
     SMTP_URL: text,
     MAIL_FROM: text,
     WHATSAPP_TOKEN: text,

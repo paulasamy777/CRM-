@@ -1,6 +1,6 @@
 import "server-only";
 import path from "node:path";
-import type { PoolClient } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -14,10 +14,10 @@ import { hashPassword } from "./secrets";
 const WAIT_SECONDS = 60;
 
 /** After a restart of the whole server the database can come up later than this app. */
-async function connect(): Promise<PoolClient> {
+async function connect(direct: Pool): Promise<PoolClient> {
   for (let second = 0; ; second++) {
     try {
-      return await pool().connect();
+      return await direct.connect();
     } catch (error) {
       const { code } = error as { code?: string };
       // Not there yet, or there but still starting. A wrong password or name is not worth waiting for.
@@ -29,7 +29,9 @@ async function connect(): Promise<PoolClient> {
 
 /** Runs once when the server starts: the tables, the default roles, settings and messages, and the first person who can sign in. */
 export async function start(): Promise<void> {
-  const client = await connect();
+  const { DATABASE_URL_UNPOOLED } = serverEnv();
+  const direct = DATABASE_URL_UNPOOLED ? new Pool({ connectionString: DATABASE_URL_UNPOOLED, max: 1, connectionTimeoutMillis: 10_000 }) : pool();
+  const client = await connect(direct);
   try {
     // Two servers that start together take turns.
     await client.query("select pg_advisory_lock(hashtext('tripit:start'))");
@@ -43,6 +45,7 @@ export async function start(): Promise<void> {
   } finally {
     await client.query("select pg_advisory_unlock(hashtext('tripit:start'))").catch(() => undefined);
     client.release();
+    if (direct !== pool()) await direct.end();
   }
 }
 

@@ -24,6 +24,21 @@ function repeat(work: () => Promise<unknown>, pause: number): void {
   setTimeout(round, pause).unref();
 }
 
+let sweptAt = 0;
+
+/** For a host that stops between two calls, such as Vercel: the same work, after each answer. Reminders go out when someone uses the app. */
+export async function workNow(): Promise<void> {
+  try {
+    await runJobs();
+    if (Date.now() - sweptAt < SWEEP_EVERY) return;
+    sweptAt = Date.now();
+    for (const work of [expireHolds, sendDueReminders, deleteOldDocuments, deleteExpiredFiles, runJobs]) await work();
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error("Background work failed:", error);
+  }
+}
+
 /**
  * Messages, reminders, refunds, website refreshes, holds that ran out and old ID photos. It lives inside the web server, so there is
  * nothing else to deploy. Two servers can run it at once: every job and booking is locked while it is worked on.

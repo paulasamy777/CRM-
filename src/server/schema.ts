@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, check, date, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, customType, date, index, integer, jsonb, pgEnum, pgSequence, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AUDIT_AREAS } from "../lib/api/schemas/admin";
 import type { BookingDetail, DocumentStatus, Gender, Installment, PaymentMethod, PermissionStatus } from "../lib/api/schemas/booking";
 import type { Coordinator } from "../lib/api/schemas/directory";
@@ -96,7 +96,7 @@ export const rateBuckets = pgTable("rate_buckets", {
   resetsAt: moment("resets_at").notNull(),
 });
 
-/** Uploaded files. The bytes are on disk, under UPLOADS_DIR. */
+/** Uploaded files. The bytes are on disk, under UPLOADS_DIR, or in `file_bytes`. */
 export const files = pgTable("files", {
   id: text("id").primaryKey(),
   /** Public photos open for everyone. Private files only open with a signed link (ENG-04). */
@@ -110,6 +110,10 @@ export const files = pgTable("files", {
   expiresAt: moment("expires_at"),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+/** Only used with FILES_IN_DATABASE. */
+export const fileBytes = pgTable("file_bytes", { id: text("id").primaryKey().references(() => files.id, { onDelete: "cascade" }), bytes: bytea("bytes").notNull() });
 
 export const schools = pgTable(
   "schools",

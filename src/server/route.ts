@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { z } from "zod";
 import { isApiError } from "@/lib/api/errors";
 import type { PermissionKey } from "@/lib/auth/permissions";
@@ -36,6 +37,7 @@ function failure(error: unknown): Response {
 /** A call that anyone may make from anywhere. */
 export function publicRoute<P = object>(work: (call: Call<P>) => Promise<unknown>): Handler<P> {
   return async (request, { params }) => {
+    if (process.env.VERCEL) after(async () => (await import("./worker")).workNow());
     try {
       return answer(await work({ request, params: await params }));
     } catch (error) {

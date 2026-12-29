@@ -57,6 +57,13 @@
       "when": 1798567702075,
       "tag": "0007_trip_day",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798576123235,
+      "tag": "0008_file_bytes",
+      "breakpoints": true
     }
   ]
 }
