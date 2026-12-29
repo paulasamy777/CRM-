@@ -14,9 +14,10 @@ const store = globalThis as typeof globalThis & { tripitPool?: Pool };
 
 export function pool(): Pool {
   if (!store.tripitPool) {
-    store.tripitPool = new Pool({ connectionString: serverEnv().DATABASE_URL, max: 10 });
+    store.tripitPool = new Pool({ connectionString: serverEnv().DATABASE_URL, max: 10, connectionTimeoutMillis: 10_000 });
     // A dropped idle connection must not stop the server. The next query opens a new one.
-    store.tripitPool.on("error", () => undefined);
+    // eslint-disable-next-line no-console
+    store.tripitPool.on("error", (error) => console.error("A database connection dropped:", error.message));
   }
   return store.tripitPool;
 }

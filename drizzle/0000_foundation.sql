@@ -57,7 +57,8 @@ CREATE TABLE "staff_users" (
 	"password_hash" text,
 	"preferences" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"last_seen_at" timestamp with time zone,
-	CONSTRAINT "staff_users_email_unique" UNIQUE("email")
+	CONSTRAINT "staff_users_email_unique" UNIQUE("email"),
+	CONSTRAINT "staff_users_email_lower" CHECK ("staff_users"."email" = lower("staff_users"."email"))
 );
 --> statement-breakpoint
 CREATE TABLE "trips" (
@@ -67,7 +68,8 @@ CREATE TABLE "trips" (
 	"status" "trip_status" DEFAULT 'draft' NOT NULL,
 	"start_date" date NOT NULL,
 	"end_date" date NOT NULL,
-	"manager_id" text
+	"manager_id" text,
+	CONSTRAINT "trips_dates" CHECK ("trips"."end_date" >= "trips"."start_date")
 );
 --> statement-breakpoint
 ALTER TABLE "staff_invites" ADD CONSTRAINT "staff_invites_staff_id_staff_users_id_fk" FOREIGN KEY ("staff_id") REFERENCES "public"."staff_users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

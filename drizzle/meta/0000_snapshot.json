@@ -1,5 +1,5 @@
 {
-  "id": "9d1719b7-8d88-4c03-ad87-cdf01a711ae1",
+  "id": "838e1e6e-a675-4667-b634-be6d90912ef0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -443,7 +443,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "staff_users_email_lower": {
+          "name": "staff_users_email_lower",
+          "value": "\"staff_users\".\"email\" = lower(\"staff_users\".\"email\")"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.trips": {
@@ -531,7 +536,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "trips_dates": {
+          "name": "trips_dates",
+          "value": "\"trips\".\"end_date\" >= \"trips\".\"start_date\""
+        }
+      },
       "isRLSEnabled": false
     }
   },

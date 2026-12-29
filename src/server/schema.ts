@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigserial, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { AUDIT_AREAS } from "../lib/api/schemas/admin";
 import type { Preferences } from "../lib/api/schemas/session";
 import type { PermissionKey } from "../lib/auth/permissions";
@@ -29,21 +29,25 @@ export const roles = pgTable(
   (table) => [uniqueIndex("roles_name_unique").on(sql`lower(${table.name})`)],
 );
 
-export const staffUsers = pgTable("staff_users", {
-  id: text("id").primaryKey(),
-  version: version(),
-  name: text("name").notNull(),
-  /** Always lower case. */
-  email: text("email").notNull().unique(),
-  roleId: text("role_id")
-    .notNull()
-    .references(() => roles.id),
-  status: staffStatus("status").notNull(),
-  /** argon2id. null until the person has used the invitation. */
-  passwordHash: text("password_hash"),
-  preferences: jsonb("preferences").$type<Partial<Preferences>>().notNull().default({}),
-  lastSeenAt: moment("last_seen_at"),
-});
+export const staffUsers = pgTable(
+  "staff_users",
+  {
+    id: text("id").primaryKey(),
+    version: version(),
+    name: text("name").notNull(),
+    /** Always lower case, so one address cannot be there twice. */
+    email: text("email").notNull().unique(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id),
+    status: staffStatus("status").notNull(),
+    /** argon2id. null until the person has used the invitation. */
+    passwordHash: text("password_hash"),
+    preferences: jsonb("preferences").$type<Partial<Preferences>>().notNull().default({}),
+    lastSeenAt: moment("last_seen_at"),
+  },
+  (table) => [check("staff_users_email_lower", sql`${table.email} = lower(${table.email})`)],
+);
 
 /** Only hashes are kept, so a copy of the database signs nobody in. */
 export const staffSessions = pgTable(
@@ -87,10 +91,10 @@ export const trips = pgTable(
     endDate: date("end_date").notNull(),
     managerId: text("manager_id").references(() => staffUsers.id),
   },
-  (table) => [index("trips_manager").on(table.managerId)],
+  (table) => [index("trips_manager").on(table.managerId), check("trips_dates", sql`${table.endDate} >= ${table.startDate}`)],
 );
 
-/** Who, when, before, after and why (RBAC-06). A trigger refuses every update and delete. */
+/** Who, when, before, after and why (RBAC-06). Triggers refuse every update, delete and truncate. */
 export const auditLog = pgTable(
   "audit_log",
   {

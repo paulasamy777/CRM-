@@ -68,11 +68,23 @@ describe.skipIf(!url)("the database", () => {
     await expect(db().delete(roles).where(eq(roles.id, "role-staff"))).rejects.toThrow();
   });
 
+  it("does not start with half of the first Admin", async () => {
+    vi.stubEnv("FIRST_ADMIN_EMAIL", "owner@example.com");
+    await expect(start()).rejects.toThrow("together");
+  });
+
+  it("refuses an email in capitals, and a trip that ends before it starts", async () => {
+    await start();
+    await expect(db().insert(staffUsers).values({ id: "x", name: "X", email: "X@example.com", roleId: "role-staff", status: "invited" })).rejects.toThrow();
+    await expect(db().insert(trips).values({ id: "x", name: "X", startDate: "2027-01-02", endDate: "2027-01-01" })).rejects.toThrow();
+  });
+
   it("never changes or deletes a line of the audit log", async () => {
     await start();
     await db().insert(auditLog).values({ by: "TripIt", area: "trip", recordId: "x", recordLabel: "A trip", action: "Status" });
     await expect(db().update(auditLog).set({ by: "Someone" })).rejects.toThrow();
     await expect(db().delete(auditLog)).rejects.toThrow();
+    await expect(pool().query("truncate audit_log")).rejects.toThrow("cannot be changed");
     expect(await db().select().from(auditLog)).toHaveLength(1);
   });
 });
