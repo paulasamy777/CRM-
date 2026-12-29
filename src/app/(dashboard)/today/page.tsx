@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DateRangeChip } from "@/components/date-range";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
-import { greeting } from "@/features/today/due";
+import { greeting } from "@/lib/due";
 import { Charts, Kpis } from "@/features/today/Figures";
 import { TaskList } from "@/features/today/TaskList";
 import { requirePermission } from "@/lib/auth/guard";

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { toQuery, type ListParams } from "./list";
 import { bookingOptionsSchema, bookingPageSchema, type BookingPatch, type BulkStatusInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
@@ -6,6 +7,7 @@ import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preference
 import { exportSchema, type ExportInput } from "./schemas/export";
 import { overviewSchema, tasksSchema, type TaskScope } from "./schemas/overview";
 import { reminderPreviewSchema, type ReminderInput } from "./schemas/reminder";
+import { requestDetailSchema, requestOptionsSchema, requestPageSchema, type ConvertInput, type LeadInput, type QuoteInput, type RequestStage } from "./schemas/request";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
 import { request } from "./request";
@@ -42,6 +44,19 @@ export const httpApi = {
       target
         ? request(`/exports/${kind}`, { method: "POST", body: { format, params, columns, target }, schema: exportSchema })
         : request(`/exports/${kind}${toQuery({ ...params, page: undefined, pageSize: undefined, filters: { ...params.filters, format: [format], columns: columns ?? [] } })}`, { schema: exportSchema }),
+  },
+  requests: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/requests${toQuery(params)}`, { schema: requestPageSchema, signal }),
+    options: (signal?: AbortSignal) => request("/requests/options", { schema: requestOptionsSchema, signal }),
+    /** The new request with the closest reply deadline (DSH-31). */
+    next: () => request("/requests/next", { schema: z.object({ id: z.string().nullable() }) }),
+    get: (id: string, signal?: AbortSignal) => request(`/requests/${id}`, { schema: requestDetailSchema, signal }),
+    create: (input: LeadInput) => request("/requests", { method: "POST", body: input, schema: z.object({ id: z.string() }) }),
+    setStage: (id: string, input: { version: number; stage: RequestStage; reason?: string }) => request(`/requests/${id}/stage`, { method: "POST", body: input, schema: requestDetailSchema }),
+    assign: (id: string, input: { version: number; ownerId: string | null }) => request(`/requests/${id}/owner`, { method: "PUT", body: input, schema: requestDetailSchema }),
+    saveQuote: (id: string, input: { version: number; quote: QuoteInput }) => request(`/requests/${id}/quote`, { method: "PUT", body: input, schema: requestDetailSchema }),
+    sendQuote: (id: string, input: { version: number; quote: QuoteInput }) => request(`/requests/${id}/quote/send`, { method: "POST", body: input, schema: requestDetailSchema }),
+    convert: (id: string, input: ConvertInput) => request(`/requests/${id}/convert`, { method: "POST", body: input, schema: z.object({ tripId: z.string() }) }),
   },
   bookings: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/bookings${toQuery(params)}`, { schema: bookingPageSchema, signal }),

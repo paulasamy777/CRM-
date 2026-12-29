@@ -3,6 +3,8 @@ export const ROUTES: string[] = [
   "/dev/ui",
   "/today",
   "/requests",
+  "/requests/req-1",
+  "/requests/req-8",
   "/id-review",
   "/payments",
   "/trips",

@@ -11,6 +11,7 @@ import { api, getErrorMessage } from "@/lib/api";
 import type { SearchHit } from "@/lib/api/schemas/search";
 import { useSession } from "@/lib/auth/SessionProvider";
 import { cn } from "@/lib/cn";
+import { leave } from "@/lib/leave";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { useDebounced } from "@/lib/useDebounced";
@@ -44,7 +45,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
   const go = (item: CommandItem) => {
     setOpen(false);
     setRecent((items) => [item, ...items.filter((other) => other.key !== item.key)].slice(0, 3));
-    router.push(item.href);
+    leave(() => router.push(item.href));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -59,7 +60,7 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
     const command = commandForKey([...visiblePages(permissions), ...visibleActions(permissions)], event.key, afterG);
     if (!command) return;
     event.preventDefault();
-    router.push(command.href);
+    leave(() => router.push(command.href));
   };
   const latest = useRef(onKeyDown);
   useEffect(() => {

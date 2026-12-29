@@ -15,6 +15,12 @@ export const queryKeys = {
     figures: (dates: object) => ["overview", "figures", dates] as const,
   },
   reminder: (input: object) => ["reminder", input] as const,
+  requests: {
+    all: ["requests"] as const,
+    list: (params: ListParams) => ["requests", "list", params] as const,
+    options: ["requests", "options"] as const,
+    detail: (id: string) => ["requests", "detail", id] as const,
+  },
   bookings: {
     all: ["bookings"] as const,
     lists: ["bookings", "list"] as const,

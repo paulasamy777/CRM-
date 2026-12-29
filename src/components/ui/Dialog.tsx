@@ -52,13 +52,23 @@ function PanelBody({ title, hideTitle, description, children, footer }: Pick<Pan
 const widths = { sm: "sm:max-w-sm", md: "sm:max-w-lg", lg: "sm:max-w-3xl" };
 
 /** Centered on wide screens, full height on phones (design 12.1). Radix traps focus and returns it on close. */
-export function Dialog({ open, onOpenChange, size = "md", className, description, ...body }: PanelProps & { size?: keyof typeof widths }) {
+export function Dialog({
+  open,
+  onOpenChange,
+  size = "md",
+  className,
+  description,
+  keepOpen,
+  ...body
+}: PanelProps & { size?: keyof typeof widths; /** Ignores a click outside and Escape, for a form that is half filled in. */ keepOpen?: boolean }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className={overlay} />
         <DialogPrimitive.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onInteractOutside={(event) => keepOpen && event.preventDefault()}
+          onEscapeKeyDown={(event) => keepOpen && event.preventDefault()}
           className={cn(
             "fixed inset-0 z-50 flex flex-col bg-canvas focus:outline-none",
             "animate-[slide-in-bottom_200ms_ease-out] sm:animate-[pop-in_150ms_ease-out]",
