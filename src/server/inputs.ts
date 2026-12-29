@@ -2,11 +2,13 @@ import "server-only";
 import { z } from "zod";
 import { scopeSchema } from "@/lib/api/schemas/admin";
 import { isoDate } from "@/lib/api/schemas/common";
+import { genderSchema } from "@/lib/api/schemas/booking";
 import { contentSchema } from "@/lib/api/schemas/content";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
 import { preferencesSchema } from "@/lib/api/schemas/session";
 import { permissionSchema } from "@/lib/auth/permissions";
+import { parseEgyptianMobile } from "@/lib/phone";
 
 const name = z.string().trim().min(1, "Write the name").max(200);
 const version = z.number().int();
@@ -73,3 +75,37 @@ export const adjustmentsInput = adjustmentsSchema.extend({ version, peakMonths: 
 /* ---- Public website ---- */
 
 export const schoolCodeInput = z.object({ code: z.string().max(40) });
+
+const mobile = z.string().max(40).transform((text, context) => {
+  const found = parseEgyptianMobile(text);
+  if (!found) context.addIssue({ code: "custom", message: "Enter a mobile number like 01xxxxxxxxx or +20." });
+  return found ?? z.NEVER;
+});
+const familyEmail = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(320));
+const familyPassword = z.string().min(8, "Use at least 8 characters.").max(200);
+const oneTimeCode = z.string().max(20).transform((text) => text.replace(/\s/g, "")).pipe(z.string().regex(/^\d{6}$/, "Enter the 6-digit code."));
+const instagram = z
+  .string()
+  .trim()
+  .max(200, "Keep it under 200 characters.")
+  .regex(/^$|^@?[\w.]{1,30}$|^(https?:\/\/)?(www\.)?instagram\.com\/[\w.]{1,30}\/?(\?.*)?$/i, "Enter your Instagram handle (like @name) or profile link.")
+  .nullable()
+  .transform((value) => value || null);
+
+const account = z.object({
+  firstName: z.string().trim().min(1, "Enter your first name.").max(100),
+  lastName: z.string().trim().min(1, "Enter your last name.").max(100),
+  email: familyEmail,
+  phone: mobile,
+  instagram,
+  gender: genderSchema,
+});
+export const signUpInput = account.extend({ password: familyPassword });
+export const accountInput = account.partial();
+export const familySignInInput = z.object({ identifier: z.string().max(320), password: z.string().max(200) });
+export const forgotInput = z.object({ email: familyEmail });
+export const resetInput = z.object({ email: familyEmail, code: oneTimeCode, password: familyPassword });
+export const setupCodeInput = z.object({ phone: mobile });
+export const setupInput = z.object({ phone: mobile, code: oneTimeCode, password: familyPassword });
+export const newPasswordInput = z.object({ current: z.string().max(200), password: familyPassword });
+export const codeInput = z.object({ code: oneTimeCode });

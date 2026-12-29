@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isApiError } from "@/lib/api/errors";
 import type { PermissionKey } from "@/lib/auth/permissions";
 import { forbidden, invalid, signedOut } from "./errors";
+import { loadFamily, type Family } from "./family-session";
 import { can, loadStaff, SESSION_COOKIE, type Staff } from "./session";
 import { sameToken } from "./secrets";
 
@@ -62,6 +63,15 @@ export function staffRoute<P = object>(permission: PermissionKey | null, work: (
     return work({ ...call, staff });
   });
 }
+
+/** A call of a signed-in family on the website. It sends a bearer token and no cookies, so no other site can use it. */
+export const familyRoute = <P = object>(work: (call: Call<P> & { family: Family }) => Promise<unknown>): Handler<P> =>
+  publicRoute<P>(async (call) => {
+    const [, token] = /^Bearer (.+)$/.exec(call.request.headers.get("authorization") ?? "") ?? [];
+    const family = await loadFamily(token);
+    if (!family) throw signedOut();
+    return work({ ...call, family });
+  });
 
 function readCookie(request: Request, name: string): string | undefined {
   const entry = request.headers.get("cookie")?.split("; ").find((part) => part.startsWith(`${name}=`));
