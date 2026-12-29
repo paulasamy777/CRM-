@@ -69,3 +69,7 @@ export const templateInput = z.object({ version, subject: z.string().max(300).nu
 export const ruleInput = estimateRuleSchema.omit({ id: true, version: true, status: true });
 export const ruleSaveInput = estimateRuleSchema.omit({ id: true }).partial().extend({ version });
 export const adjustmentsInput = adjustmentsSchema.extend({ version, peakMonths: z.array(z.number().int().min(1).max(12)) });
+
+/* ---- Public website ---- */
+
+export const schoolCodeInput = z.object({ code: z.string().max(40) });
