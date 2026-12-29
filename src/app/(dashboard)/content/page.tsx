@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
+import { redirect } from "next/navigation";
+import { CONTENT_SECTIONS } from "@/features/content/sections";
 import { requirePermission } from "@/lib/auth/guard";
-
-export const metadata: Metadata = { title: "Content" };
+import { routes } from "@/lib/routes";
 
 export default async function ContentPage() {
   await requirePermission("content.manage");
-  return <PageHeader title="Content" />;
+  redirect(routes.contentSection(CONTENT_SECTIONS[0].key));
 }

@@ -1,9 +1,10 @@
 import { cairoDate } from "../../dates";
+import { formatEgp } from "../../money";
 import { followPrice } from "../../plan";
 import { missingIn } from "../../tripCheck";
 import type { AdminApi } from "../http";
 import type { Trip, TripAction, TripDetail, TripRow, TripStatus } from "../schemas/trip";
-import { checkVersion, db, newId, seatsBooked, takesSeat, type TripRecord } from "./db";
+import { addAudit, checkVersion, db, newId, seatsBooked, takesSeat, type TripRecord } from "./db";
 import { now } from "./db/clock";
 import { blankTrip } from "./db/trips";
 import { invalid, listRows, mustFind, respond } from "./runtime";
@@ -59,6 +60,7 @@ function validate(trip: TripRecord) {
   if (visibility.seats < booked) throw invalid(`${booked} seats are already booked.`);
 }
 
+const STATUS: Record<TripStatus, string> = { draft: "Draft", published: "Published", archived: "Archived" };
 const readFile = (file: File) => URL.createObjectURL(file);
 
 export const tripsMock: AdminApi["trips"] = {
@@ -101,6 +103,7 @@ export const tripsMock: AdminApi["trips"] = {
         if (input.startDate < cairoDate()) throw invalid("This day has passed.");
         const trip = blankTrip(newId("trp"), input);
         db().trips.push(trip);
+        addAudit({ area: "trip", record: { id: trip.id, label: input.name }, action: "Trip added" });
         return { id: trip.id };
       },
       { write: true },
@@ -121,6 +124,8 @@ export const tripsMock: AdminApi["trips"] = {
         }
         if (section === "pricing" && next.payments.deposit) next.payments = { ...next.payments, installments: followPrice(next.pricing.price, next.payments.installments) };
         validate(next);
+        const price = (value: TripRecord) => value.pricing.price;
+        addAudit({ area: "trip", record: { id, label: next.basics.name }, ...(price(trip) === price(next) ? { action: `${section[0].toUpperCase()}${section.slice(1)} changed` } : { action: "Price", before: formatEgp(price(trip)), after: formatEgp(price(next)) }) });
         Object.assign(trip, next);
         touch(trip);
         return toDetail(trip);
@@ -134,6 +139,7 @@ export const tripsMock: AdminApi["trips"] = {
         checkVersion(trip, version);
         if (action === "publish" && missingIn(trip).length) throw invalid("Some sections are not finished yet.");
         const next: Record<typeof action, Trip["status"]> = { publish: "published", unpublish: "draft", archive: "archived", restore: "draft" };
+        addAudit({ area: "trip", record: { id, label: trip.basics.name }, action: "Status", before: STATUS[trip.status], after: STATUS[next[action]] });
         trip.status = next[action];
         touch(trip);
         return toDetail(trip);

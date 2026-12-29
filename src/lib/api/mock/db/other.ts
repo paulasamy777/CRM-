@@ -3,6 +3,7 @@ import type { BookingRecord } from "./types";
 
 export interface StaffRecord {
   id: string;
+  version: number;
   name: string;
   email: string;
   roleId: string;
@@ -11,12 +12,12 @@ export interface StaffRecord {
 }
 
 export const seedStaff = (): StaffRecord[] => [
-  { id: "usr-mariam", name: "Mariam Adel", email: "admin@example.com", roleId: "role-admin", status: "active", lastSeenAt: at(0, "00:05") },
-  { id: "usr-karim", name: "Karim Fouad", email: "staff@example.com", roleId: "role-staff", status: "active", lastSeenAt: at(-1, "18:20") },
-  { id: "usr-dina", name: "Dina Magdy", email: "dina@example.com", roleId: "role-staff", status: "active", lastSeenAt: at(-1, "16:02") },
-  { id: "usr-salma", name: "Salma Nabil", email: "manager@example.com", roleId: "role-manager", status: "active", lastSeenAt: at(-2, "20:41") },
-  { id: "usr-hany", name: "Hany Rushdy", email: "hany@example.com", roleId: "role-manager", status: "invited", lastSeenAt: null },
-  { id: "usr-aya", name: "Aya Mounir", email: "aya@example.com", roleId: "role-staff", status: "inactive", lastSeenAt: at(-70, "12:00") },
+  { version: 1, id: "usr-mariam", name: "Mariam Adel", email: "admin@example.com", roleId: "role-admin", status: "active", lastSeenAt: at(0, "00:05") },
+  { version: 1, id: "usr-karim", name: "Karim Fouad", email: "staff@example.com", roleId: "role-staff", status: "active", lastSeenAt: at(-1, "18:20") },
+  { version: 1, id: "usr-dina", name: "Dina Magdy", email: "dina@example.com", roleId: "role-staff", status: "active", lastSeenAt: at(-1, "16:02") },
+  { version: 1, id: "usr-salma", name: "Salma Nabil", email: "manager@example.com", roleId: "role-manager", status: "active", lastSeenAt: at(-2, "20:41") },
+  { version: 1, id: "usr-hany", name: "Hany Rushdy", email: "hany@example.com", roleId: "role-manager", status: "invited", lastSeenAt: null },
+  { version: 1, id: "usr-aya", name: "Aya Mounir", email: "aya@example.com", roleId: "role-staff", status: "inactive", lastSeenAt: at(-70, "12:00") },
 ];
 
 export interface CancellationRecord {

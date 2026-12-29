@@ -1,10 +1,13 @@
+import type { AuditRow } from "../../schemas/admin";
 import { currentMockStaff } from "../session";
 import { conflict } from "../runtime";
 import { now } from "./clock";
 import { seedBookings } from "./bookings";
 import { seedCancellations, seedIssues, seedReceipts, seedStaff, seedTasksDone } from "./other";
 import { seedPlaces } from "./logistics";
+import { seedAudit, seedRoles } from "./roles";
 import { seedRequests } from "./requests";
+import { seedContent, seedEstimates, seedSettings, seedTemplates } from "./settings";
 import { schools, seedTrips } from "./trips";
 import type { BookingRecord, FamilyRecord, HistoryRecord, TripRecord } from "./types";
 
@@ -22,7 +25,13 @@ function createDb() {
     receipts: seedReceipts(bookings),
     issues: seedIssues(bookings),
     ...seedPlaces(bookings),
+    settings: seedSettings(),
+    templates: seedTemplates(),
+    estimates: seedEstimates(),
+    content: seedContent(),
     staff: seedStaff(),
+    roles: seedRoles(families.length, schools.reduce((sum, school) => sum + school.coordinators.length, 0)),
+    audit: seedAudit(),
     tasksDone: seedTasksDone(),
   };
 }
@@ -58,6 +67,12 @@ export function addHistory(record: { version: number; history: HistoryRecord[] }
   record.version += 1;
   record.history.push({ id: newId("his"), at: now(), by: currentMockStaff().user.name, before: null, after: null, reason: null, ...entry });
 }
+
+/** For changes to anything that does not keep a history of its own. */
+export function addAudit(entry: Pick<AuditRow, "area" | "record" | "action"> & Partial<Pick<AuditRow, "before" | "after" | "reason">>) {
+  db().audit.push({ id: newId("aud"), at: now(), by: currentMockStaff().user.name, before: null, after: null, reason: null, ...entry });
+}
 export type * from "./types";
+export type { RoleRecord } from "./roles";
 export type { RequestRecord } from "./requests";
 export type { CancellationRecord, IssueRecord, ReceiptRecord, StaffRecord } from "./other";

@@ -8,7 +8,7 @@ import { invalid, respond } from "./runtime";
 
 export const MOCK_PASSWORD = "tripit-demo";
 
-const STAFF: PermissionKey[] = [
+export const STAFF: PermissionKey[] = [
   "today.view",
   "requests.view",
   "requests.manage",
@@ -27,7 +27,7 @@ const STAFF: PermissionKey[] = [
   "reports.view",
   "exports.run",
 ];
-const TRIP_MANAGER: PermissionKey[] = ["today.view", "bookings.view", "trips.view", "logistics.view", "logistics.manage", "field.use"];
+export const TRIP_MANAGER: PermissionKey[] = ["today.view", "bookings.view", "trips.view", "logistics.view", "logistics.manage", "field.use"];
 
 const preferences: Preferences = { theme: "system", density: "comfortable", range: null, tables: {} };
 

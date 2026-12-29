@@ -42,6 +42,18 @@ export const queryKeys = {
     pairs: (id: string) => ["trips", "pairs", id] as const,
   },
   board: (kind: string, tripId: string) => ["board", kind, tripId] as const,
+  settings: {
+    main: ["settings"] as const,
+    templates: ["settings-templates"] as const,
+    estimates: ["settings-estimates"] as const,
+  },
+  team: ["team"] as const,
+  roles: ["roles"] as const,
+  audit: {
+    list: (params: ListParams) => ["audit", params] as const,
+    people: ["audit-people"] as const,
+  },
+  content: ["content"] as const,
   directory: {
     all: ["directory"] as const,
     schools: (params: ListParams) => ["directory", "schools", params] as const,
