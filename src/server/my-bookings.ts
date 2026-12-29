@@ -3,13 +3,15 @@ import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import { cairoDate, fromCairoInput } from "@/lib/dates";
 import { formatEgp } from "@/lib/money";
-import { addHistory, codeOf, expireHolds, isActive, loadBookings, lockSeats, oncePerTrip, unpaidOf, type LoadedBooking } from "./bookings";
+import { addHistory, codeOf, expireHolds, isActive, loadBookings, lockSeats, oncePerTrip, signLink, unpaidOf, type LoadedBooking } from "./bookings";
 import { db, type Executor, type Tx } from "./db";
 import { invalid, notFound } from "./errors";
 import { coordinatedSchools, familyName, type Family } from "./family-session";
 import { filesById, absoluteUrl, privateUrl } from "./files";
 import { newId } from "./ids";
 import { bookingState, planToday } from "./public-trips";
+import { queueMessage } from "./messages";
+import { messageFields } from "./payments";
 import { discountFor, quote } from "./quote";
 import { countTry } from "./rate-limit";
 import { roomState } from "./rooms";
@@ -305,6 +307,7 @@ export async function signSlip(family: Family, key: string, { fullName, guardian
         .update(bookings)
         .set({ permission: needsGuardian ? "awaiting_guardian" : "signed", signedBy: fullName, signedAt: new Date(), termsVersion, guardian: needsGuardian ? { name: guardian!.name, phone: guardian!.whatsapp } : null, signToken })
         .where(eq(bookings.id, booking.row.id));
+      if (signToken && booking === list[0]) await queueMessage(tx, { templateId: "tpl-guardian-link", to: guardian!.whatsapp, bookingId: booking.row.id, fields: { ...messageFields(booking), traveller_name: list.map((item) => item.row.travellerName).join(", "), booker_name: familyName(family), guardian_name: guardian!.name, link: signLink(signToken) } });
       await addHistory(tx, familyName(family), booking, { action: "Permission slip", after: `Signed by ${fullName}, terms ${termsVersion}` }, ...(needsGuardian ? [{ action: "Guardian", after: guardian!.name }] : []));
     }
   });

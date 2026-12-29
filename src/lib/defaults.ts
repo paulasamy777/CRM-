@@ -23,6 +23,7 @@ const field = {
   paid: { key: "amount_paid", label: "Amount paid", sample: "EGP 5,800" },
   reason: { key: "reason", label: "Reason", sample: "The photo is blurry" },
   link: { key: "link", label: "Link", sample: "https://tripit.example/b/TP-10452" },
+  guardian: { key: "guardian_name", label: "Guardian", sample: "Mostafa Ali" },
   otp: { key: "code", label: "Code", sample: "482 915" },
 };
 
@@ -36,6 +37,8 @@ export const defaultTemplates = (): Template[] => [
   template("tpl-overdue", "Installment overdue", "Once, after the due date", "whatsapp", null, "Hi {booker_name}, {amount_due} for {trip_name} was due on {due_date}. Please pay here to keep the seat of {traveller_name}: {link}", [field.booker, field.traveller, field.trip, field.amount, field.due, field.link]),
   template("tpl-id", "ID reminder", "Before the ID deadline", "whatsapp", null, "Hi {booker_name}, we still need the ID of {traveller_name} for {trip_name} by {due_date}. Upload it here: {link}", [field.booker, field.traveller, field.trip, field.due, field.link]),
   template("tpl-id-rejected", "ID needs a new photo", "When staff reject an ID", "whatsapp", null, "Hi {booker_name}, we could not accept the ID of {traveller_name}. {reason}. Please send a new photo: {link}", [field.booker, field.traveller, field.trip, field.reason, field.link]),
+  template("tpl-guardian-link", "Permission request", "When the family signs and a guardian has to sign too", "whatsapp", null, "Hi {guardian_name}, {booker_name} booked {traveller_name} on {trip_name}, {trip_dates}, and the trip needs your permission. Read it and sign here: {link}", [field.guardian, field.booker, field.traveller, field.trip, field.dates, field.link]),
   template("tpl-guardian", "Guardian code", "When a guardian opens the permission slip", "whatsapp", null, "Your TripIt code is {code}. Use it to sign the permission slip of {traveller_name}.", [field.traveller, field.trip, field.otp]),
+  template("tpl-dates", "New trip dates", "When the dates of a booked trip change", "whatsapp", null, "Hi {booker_name}, {trip_name} has new dates: {trip_dates}. The seat of {traveller_name} is still booked.", [field.booker, field.traveller, field.trip, field.dates]),
   template("tpl-arrived", "Safe arrival", "When the trip manager sends it", "whatsapp", null, "Everyone on {trip_name} arrived safely.", [field.trip, field.dates]),
 ];

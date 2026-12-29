@@ -1,6 +1,6 @@
 import "server-only";
 import { ApiError } from "@/lib/api/errors";
-import { serverEnv } from "./env";
+import { serverEnv, usesStandIns } from "./env";
 
 /**
  * WhatsApp Cloud API. The keys come from the owner (OP-04). Until then, development prints the message
@@ -18,6 +18,6 @@ export async function sendWhatsApp(phone: string, text: string): Promise<void> {
     if (!response.ok) throw new Error(`WhatsApp answered ${response.status}`);
     return;
   }
-  if (process.env.NODE_ENV === "production") throw new ApiError(503, "whatsapp_not_configured", "WhatsApp is not set up yet, so this could not be sent.");
-  if (process.env.NODE_ENV === "development") process.stdout.write(`\nWhatsApp to ${phone}:\n${text}\n\n`);
+  if (!usesStandIns()) throw new ApiError(503, "whatsapp_not_configured", "WhatsApp is not set up yet, so this could not be sent.");
+  if (process.env.NODE_ENV !== "test") process.stdout.write(`\nWhatsApp to ${phone}:\n${text}\n\n`);
 }

@@ -4,6 +4,7 @@ import { httpApi as api } from "@/lib/api/http";
 import type { Trip } from "@/lib/api/schemas/trip";
 import { addDays, cairoDate } from "@/lib/dates";
 import { db } from "@/server/db";
+import { runJobs } from "@/server/jobs";
 import { bookings, families, schools, trips } from "@/server/schema";
 import * as whatsapp from "@/server/whatsapp";
 import { url, useRealApi } from "../../admin/tests/browser";
@@ -135,6 +136,10 @@ describe.skipIf(!url)("booking on the website", () => {
     expect((await website.get(wrong)).status).toBe(404);
 
     const link = permission.guardianShareUrl;
+    await runJobs();
+    expect(sent.map((message) => message.phone)).toEqual(["+201001111111", "+201002222222"]);
+    expect(sent[1].text).toContain(`http://localhost:3001${link}`);
+    sent = [];
     expect((await website.get(link)).body).toMatchObject({ travellerName: "Omar Mostafa 5, Omar Mostafa 6", alreadySigned: false });
     expect(JSON.stringify((await website.get(link)).body)).not.toMatch(/0100|idNumber|email/);
     expect((await website.post(`${link}/code`)).status).toBe(204);
@@ -148,7 +153,7 @@ describe.skipIf(!url)("booking on the website", () => {
     const [row] = (await api.bookings.list({ q: body.code })).rows;
     const detail = await api.bookings.get(row.id);
     expect(detail.history[0]).toMatchObject({ action: "Guardian signed", by: "Mostafa Ali" });
-    expect(detail.messages).toMatchObject([{ name: "Guardian code", status: "sent" }]);
+    expect(detail.messages).toMatchObject([{ name: "Guardian code", status: "sent" }, { name: "Permission request" }, { name: "Permission request" }]);
     expect((await website.get("/sign/unknown-token")).status).toBe(404);
   });
 
