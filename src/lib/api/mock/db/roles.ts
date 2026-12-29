@@ -1,6 +1,5 @@
-import { PERMISSIONS } from "../../../auth/permissions";
+import { PERMISSIONS, STAFF, TRIP_MANAGER } from "../../../auth/permissions";
 import type { AuditRow, Role } from "../../schemas/admin";
-import { STAFF, TRIP_MANAGER } from "../session";
 import { at } from "./clock";
 
 export type RoleRecord = Role;

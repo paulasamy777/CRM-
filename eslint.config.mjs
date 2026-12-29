@@ -5,10 +5,12 @@ import nextTs from "eslint-config-next/typescript";
 
 const SRC = path.join(import.meta.dirname, "src");
 const LAYERS = ["lib", "components", "features", "app"];
+const SERVER_DOORS = ["instrumentation.ts"];
 
 /**
  * Imports only point downwards: app → features → components → lib, and a feature never imports
- * another feature (design 3.3). It resolves the path, so "@/" and "../" imports are both checked.
+ * another feature (design 3.3). The backend in src/server uses lib only, and only API routes and the
+ * start of the server may use it, so no secret or query reaches a screen. It resolves the path, so "@/" and "../" imports are both checked.
  */
 const layers = {
   create(context) {
@@ -23,7 +25,12 @@ const layers = {
           : null;
       if (!target) return;
       const [toLayer, toFeature] = path.relative(SRC, target).split(path.sep);
-      if (LAYERS.indexOf(toLayer) > LAYERS.indexOf(fromLayer) && LAYERS.includes(fromLayer)) {
+      const mayUseServer = fromLayer === "server" || (fromLayer === "app" && fromFeature === "api") || SERVER_DOORS.includes(path.relative(SRC, context.filename));
+      if (toLayer === "server" && !mayUseServer) {
+        context.report({ node, message: "Only API routes use src/server. A screen calls lib/api." });
+      } else if (fromLayer === "server" && (["app", "features", "components"].includes(toLayer) || target.includes(path.join("api", "mock")))) {
+        context.report({ node, message: "src/server uses lib only, and never the mock data." });
+      } else if (LAYERS.indexOf(toLayer) > LAYERS.indexOf(fromLayer) && LAYERS.includes(fromLayer)) {
         context.report({ node, message: `${fromLayer} must not import from ${toLayer}. Imports only point downwards.` });
       } else if (fromLayer === "features" && toLayer === "features" && fromFeature !== toFeature) {
         context.report({ node, message: "A feature never imports another feature. Move shared code to components or lib." });

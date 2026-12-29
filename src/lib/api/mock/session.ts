@@ -1,5 +1,4 @@
-import type { PermissionKey } from "../../auth/permissions";
-import { PERMISSIONS } from "../../auth/permissions";
+import { PERMISSIONS, STAFF, TRIP_MANAGER } from "../../auth/permissions";
 import type { AdminApi } from "../http";
 import type { Preferences, StaffSession } from "../schemas/session";
 import { currentMockUserId, MOCK_PREFERENCES_COOKIE, MOCK_SESSION_COOKIE, readMockPreferences } from "./cookie";
@@ -7,27 +6,6 @@ import { db } from "./db";
 import { invalid, respond } from "./runtime";
 
 export const MOCK_PASSWORD = "tripit-demo";
-
-export const STAFF: PermissionKey[] = [
-  "today.view",
-  "requests.view",
-  "requests.manage",
-  "bookings.view",
-  "bookings.manage",
-  "documents.review",
-  "payments.view",
-  "payments.record",
-  "trips.view",
-  "trips.manage",
-  "logistics.view",
-  "logistics.manage",
-  "schools.view",
-  "families.view",
-  "directory.manage",
-  "reports.view",
-  "exports.run",
-];
-export const TRIP_MANAGER: PermissionKey[] = ["today.view", "bookings.view", "trips.view", "logistics.view", "logistics.manage", "field.use"];
 
 const preferences: Preferences = { theme: "system", density: "comfortable", range: null, tables: {} };
 
