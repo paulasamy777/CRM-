@@ -9,7 +9,7 @@ export function CardHeader({ title, description, actions }: { title: string; des
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3.5 sm:px-5">
       <div className="min-w-0">
-        <h2>{title}</h2>
+        <h2 className="wrap-anywhere">{title}</h2>
         {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}

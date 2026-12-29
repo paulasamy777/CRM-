@@ -66,6 +66,16 @@ test("Admin keeps role management, and only an empty role can be deleted", async
   await expect(page.getByRole("heading", { name: "Photographer" })).toBeHidden();
 });
 
+test("a long role name wraps on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/roles");
+  await page.getByRole("button", { name: "Add role" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Photographer".repeat(12));
+  await page.getByRole("dialog").getByRole("button", { name: "Add role" }).click();
+  await expect(page.getByRole("heading", { name: /^Photographer/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test("the audit log filters to one record", async ({ page }) => {
   await open(page, "/audit");
   await page.getByRole("button", { name: "Only this record: Hany Rushdy" }).click();
