@@ -14,6 +14,8 @@ export default defineConfig({
   test: {
     // Component tests ask for a browser with `// @vitest-environment jsdom` on their first line.
     environment: "node",
+    // The backend tests share one database, so test files run one after the other when there is one.
+    fileParallelism: !process.env.TEST_DATABASE_URL,
     include: ["src/**/*.test.{ts,tsx}"],
     env: { NEXT_PUBLIC_USE_MOCK: "true", TZ: "America/New_York" },
   },
