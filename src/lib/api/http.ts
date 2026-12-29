@@ -7,6 +7,7 @@ import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
 import { exportSchema, type ExportInput } from "./schemas/export";
 import { overviewSchema, tasksSchema, type TaskScope } from "./schemas/overview";
+import { cancellationDetailSchema, cancellationPageSchema, installmentPageSchema, issuePageSchema, paymentCountsSchema, receiptPageSchema, type RefundInput } from "./schemas/payment";
 import { reminderPreviewSchema, type ReminderInput } from "./schemas/reminder";
 import { requestDetailSchema, requestOptionsSchema, requestPageSchema, type ConvertInput, type LeadInput, type QuoteInput, type RequestStage } from "./schemas/request";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
@@ -80,10 +81,26 @@ export const httpApi = {
     bulkApprove: (ids: string[]) => request("/documents/bulk", { method: "POST", body: { action: "approve", ids }, schema: bulkResultSchema }),
   },
   payments: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/installments${toQuery(params)}`, { schema: installmentPageSchema, signal }),
+    counts: (signal?: AbortSignal) => request("/payments/counts", { schema: paymentCountsSchema, signal }),
+    receipts: (params: ListParams, signal?: AbortSignal) => request(`/receipts${toQuery(params)}`, { schema: receiptPageSchema, signal }),
+    /** Records the InstaPay payment for the expected amount. */
+    acceptReceipt: (id: string, idempotencyKey: string) => request(`/receipts/${id}/accept`, { method: "POST", idempotencyKey, schema: nothing }),
+    rejectReceipt: (id: string, reason: string) => request(`/receipts/${id}/reject`, { method: "POST", body: { reason }, schema: nothing }),
+    issues: (params: ListParams, signal?: AbortSignal) => request(`/payment-issues${toQuery(params)}`, { schema: issuePageSchema, signal }),
+    resolveIssue: (id: string, reason: string) => request(`/payment-issues/${id}/resolve`, { method: "POST", body: { reason }, schema: nothing }),
     /** Always for the next unpaid installment, because they are paid in order (PAY-04). */
     record: (bookingId: string, input: PaymentInput, idempotencyKey: string) => request(`/bookings/${bookingId}/payments`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
     waiveLateFee: (bookingId: string, installmentId: string, input: { reason: string }, idempotencyKey: string) =>
       request(`/bookings/${bookingId}/installments/${installmentId}/waive`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
+  },
+  cancellations: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/cancellations${toQuery(params)}`, { schema: cancellationPageSchema, signal }),
+    get: (id: string, signal?: AbortSignal) => request(`/cancellations/${id}`, { schema: cancellationDetailSchema, signal }),
+    /** Staff open a request for a family that called. Nothing is cancelled until the refund is decided. */
+    open: (bookingId: string, reason: string) => request("/cancellations", { method: "POST", body: { bookingId, reason }, schema: z.object({ id: z.string() }) }),
+    decline: (id: string, input: { version: number; reason: string }) => request(`/cancellations/${id}/decline`, { method: "POST", body: input, schema: cancellationDetailSchema }),
+    refund: (input: RefundInput, idempotencyKey: string) => request("/refunds", { method: "POST", body: input, idempotencyKey, schema: cancellationDetailSchema }),
   },
   search: (q: string, signal?: AbortSignal) => request(`/search?${new URLSearchParams({ q })}`, { schema: searchSchema, signal }),
 };

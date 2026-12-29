@@ -1,4 +1,4 @@
-import { at } from "./clock";
+import { at, minutesFromNow } from "./clock";
 import type { BookingRecord } from "./types";
 
 export interface StaffRecord {
@@ -82,3 +82,71 @@ export const seedTasksDone = (): DoneTask[] =>
     ["Check the bus company contract", "Mariam Adel"],
     ["Remind 2 families to upload an ID", "Mariam Adel"],
   ].map(([title, by], i) => ({ id: `done-${i + 1}`, title, by, at: at(0, `00:0${i + 1}`) }));
+
+export interface ReceiptRecord {
+  id: string;
+  bookingId: string;
+  installmentId: string;
+  claimed: number;
+  reference: string | null;
+  submittedAt: string;
+  status: "waiting" | "accepted" | "rejected";
+  rejectionReason: string | null;
+  reviewedBy: string | null;
+}
+
+/** Families who paid the next installment by InstaPay and sent the receipt. */
+export function seedReceipts(bookings: BookingRecord[]): ReceiptRecord[] {
+  const waiting = bookings.filter((booking) => booking.tripId === "trp-sokhna-sea-days" && booking.status === "confirmed" && booking.installments.some((item) => !item.paidAt)).slice(4, 8);
+  const seeds: Partial<ReceiptRecord>[] = [
+    { submittedAt: minutesFromNow(-48), reference: "IPN-2204817" },
+    // This one paid EGP 200 less.
+    { submittedAt: minutesFromNow(-205), claimed: -200_00, reference: "IPN-2204790" },
+    { submittedAt: at(-1, "21:12") },
+    { submittedAt: at(-3, "14:05"), status: "rejected", rejectionReason: "The receipt is for another account.", reviewedBy: "Karim Fouad" },
+  ];
+  return waiting.map((booking, i) => {
+    const next = booking.installments.find((item) => !item.paidAt)!;
+    const { claimed = 0, ...seed } = seeds[i];
+    return {
+      id: `rcp-${i + 1}`,
+      bookingId: booking.id,
+      installmentId: next.id,
+      reference: null,
+      submittedAt: at(-1),
+      status: "waiting",
+      rejectionReason: null,
+      reviewedBy: null,
+      ...seed,
+      claimed: next.amount + next.lateFee + claimed,
+    };
+  });
+}
+
+export interface IssueRecord {
+  id: string;
+  bookingId: string;
+  kind: "amount" | "currency" | "late";
+  expected: number;
+  received: number;
+  currency: string;
+  receivedAt: string;
+  status: "open" | "resolved";
+  resolution: string | null;
+  resolvedBy: string | null;
+}
+
+export function seedIssues(bookings: BookingRecord[]): IssueRecord[] {
+  const expired = bookings.find((booking) => booking.tripId === "trp-sokhna-yacht-weekend" && booking.status === "expired")!;
+  const [first, second, third] = bookings.filter((booking) => booking.tripId === "trp-ras-sudr-seniors" && booking.status === "confirmed" && booking.installments.some((item) => !item.paidAt));
+  const issue = (id: string, booking: BookingRecord, changes: Partial<IssueRecord>): IssueRecord => {
+    const next = booking.installments.find((item) => !item.paidAt)!;
+    return { id, bookingId: booking.id, kind: "amount", expected: next.amount, received: next.amount, currency: "EGP", receivedAt: at(-1, "16:30"), status: "open", resolution: null, resolvedBy: null, ...changes };
+  };
+  return [
+    issue("iss-1", expired, { kind: "late", receivedAt: at(-1, "20:18") }),
+    issue("iss-2", first, { received: 5_500_00, receivedAt: at(-2, "11:42") }),
+    issue("iss-3", second, { kind: "currency", received: 120_00, currency: "USD", receivedAt: at(-4, "09:05") }),
+    issue("iss-4", third, { received: 5_000_00, receivedAt: at(-9, "13:20"), status: "resolved", resolution: "The family paid the rest in cash.", resolvedBy: "Mariam Adel" }),
+  ];
+}

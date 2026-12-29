@@ -2,7 +2,7 @@ import { currentMockStaff } from "../session";
 import { conflict } from "../runtime";
 import { now } from "./clock";
 import { seedBookings } from "./bookings";
-import { seedCancellations, seedStaff, seedTasksDone } from "./other";
+import { seedCancellations, seedIssues, seedReceipts, seedStaff, seedTasksDone } from "./other";
 import { seedRequests } from "./requests";
 import { schools, seedTrips } from "./trips";
 import type { BookingRecord, FamilyRecord, HistoryRecord, TripRecord } from "./types";
@@ -18,6 +18,8 @@ function createDb() {
     families,
     requests: seedRequests(),
     cancellations: seedCancellations(bookings),
+    receipts: seedReceipts(bookings),
+    issues: seedIssues(bookings),
     staff: seedStaff(),
     tasksDone: seedTasksDone(),
   };
@@ -56,4 +58,4 @@ export function addHistory(record: { version: number; history: HistoryRecord[] }
 }
 export type * from "./types";
 export type { RequestRecord } from "./requests";
-export type { CancellationRecord, StaffRecord } from "./other";
+export type { CancellationRecord, IssueRecord, ReceiptRecord, StaffRecord } from "./other";

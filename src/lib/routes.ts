@@ -11,6 +11,7 @@ export const routes = {
   receipts: "/payments/receipts",
   issues: "/payments/issues",
   cancellations: "/payments/cancellations",
+  cancellation: (id: string) => `/payments/cancellations?review=${id}`,
   trips: "/trips",
   trip: (id: string, section: string = "basics") => `/trips/${id}/${section}`,
   bookings: "/bookings",

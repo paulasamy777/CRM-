@@ -18,7 +18,7 @@ import { useShortcuts } from "@/lib/keys";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { typeName } from "./checks";
-import { FileViewer } from "./FileViewer";
+import { FileViewer } from "@/components/FileViewer";
 import { RejectDialog } from "./RejectDialog";
 
 const back = { href: routes.idReview, label: "ID review" };
