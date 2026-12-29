@@ -2,6 +2,7 @@ import { z } from "zod";
 import { toQuery, type ListParams } from "./list";
 import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type BookingEdit, type BookingPatch, type BulkStatusInput, type PaymentInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
+import { familyDetailSchema, familyPageSchema, schoolDetailSchema, schoolPageSchema, type SchoolInput } from "./schemas/directory";
 import { documentDetailSchema, documentPageSchema, type Side } from "./schemas/document";
 import { boardSchema, type BoardKind } from "./schemas/logistics";
 import { nothing } from "./schemas/common";
@@ -127,6 +128,16 @@ export const httpApi = {
     removeUnit: (kind: BoardKind, tripId: string, unitId: string) => request(`/trips/${tripId}/${kind}/${unitId}`, { method: "DELETE", schema: boardSchema }),
     /** Refused when it breaks the capacity. The server picks bus seats unless one is named. */
     move: (kind: BoardKind, tripId: string, input: { bookingIds: string[]; unitId: string | null; seat?: number }) => request(`/trips/${tripId}/${kind}/assignments`, { method: "PUT", body: input, schema: boardSchema }),
+  },
+  directory: {
+    schools: (params: ListParams, signal?: AbortSignal) => request(`/schools${toQuery(params)}`, { schema: schoolPageSchema, signal }),
+    school: (id: string, signal?: AbortSignal) => request(`/schools/${id}`, { schema: schoolDetailSchema, signal }),
+    createSchool: (input: SchoolInput) => request("/schools", { method: "POST", body: input, schema: z.object({ id: z.string() }) }),
+    saveSchool: (id: string, input: Partial<SchoolInput> & { version: number }) => request(`/schools/${id}`, { method: "PATCH", body: input, schema: schoolDetailSchema }),
+    /** Finds a phone written as 01… and as +20…. */
+    families: (params: ListParams, signal?: AbortSignal) => request(`/families${toQuery(params)}`, { schema: familyPageSchema, signal }),
+    family: (id: string, signal?: AbortSignal) => request(`/families/${id}`, { schema: familyDetailSchema, signal }),
+    saveFamily: (id: string, input: { version: number; name: string; phone: string; reason: string }) => request(`/families/${id}`, { method: "PATCH", body: input, schema: familyDetailSchema }),
   },
   cancellations: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/cancellations${toQuery(params)}`, { schema: cancellationPageSchema, signal }),

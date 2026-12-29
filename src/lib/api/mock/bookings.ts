@@ -194,6 +194,7 @@ export const filterBookings = (params: ListParams) =>
     filters: {
       trip: (row, value) => row.tripId === value,
       school: (row, value) => db().schools.find((school) => school.id === value)?.name === row.schoolName,
+      family: (row, value) => db().bookings.find((booking) => booking.id === row.id)?.familyId === value,
       status: (row, value) => row.status === value,
       payment: (row, value) =>
         value === "overdue" ? row.installments.overdue : value === "paid" ? row.installments.paid === row.installments.total : row.outstanding > 0 && !row.installments.overdue,
