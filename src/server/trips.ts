@@ -4,7 +4,7 @@ import { listRows } from "@/lib/api/listRows";
 import type { ListParams, Page } from "@/lib/api/list";
 import type { Trip, TripAction, TripDetail, TripOptions, TripPairs, TripPatch, TripRow, TripSection, TripStatus } from "@/lib/api/schemas/trip";
 import { blankTrip } from "@/lib/blankTrip";
-import { cairoDate } from "@/lib/dates";
+import { cairoDate, formatDateRange } from "@/lib/dates";
 import { formatEgp } from "@/lib/money";
 import { followPrice } from "@/lib/plan";
 import { missingIn } from "@/lib/tripCheck";
@@ -15,8 +15,9 @@ import { conflict, invalid, notFound } from "./errors";
 import { filesById, PDF, PHOTO, privateUrl, publicUrl, readForm, saveUpload, storePhotos, toPhotos } from "./files";
 import { newId } from "./ids";
 import { refreshWebsite } from "./jobs";
+import { queueMessage } from "./messages";
 import { schoolsById, staffById } from "./people";
-import { bookings, files, payments, schools, staffUsers, trips, type StoredTerms } from "./schema";
+import { bookings, families, files, payments, schools, staffUsers, trips, type StoredTerms } from "./schema";
 import { can, type Staff } from "./session";
 import { readSingleton } from "./singletons";
 
@@ -259,10 +260,17 @@ export function saveTrip<S extends TripSection>(staff: Staff, id: string, sectio
     const what = before === after ? { action: `${section[0].toUpperCase()}${section.slice(1)} changed` } : { action: "Price", before: formatEgp(before), after: formatEgp(after) };
     await addAudit(tx, staff, { area: "trip", record: { id, label: next.basics.name }, ...what });
     if (trip.basics.manager?.id !== next.basics.manager?.id) await addAudit(tx, staff, { area: "trip", record: { id, label: next.basics.name }, action: "Trip manager", before: trip.basics.manager?.name, after: next.basics.manager?.name });
+    if (trip.basics.startDate !== next.basics.startDate || trip.basics.endDate !== next.basics.endDate) await tellNewDates(tx, id);
     if (trip.status === "published") await refreshWebsite(tx, tagsOf(trip.slug));
     // Someone who gives their own trip away still gets the answer to their save.
     return toDetail(tx, staff, await loadTrip(tx, id));
   });
+}
+
+/** Everyone who has a seat hears about new dates. */
+async function tellNewDates(tx: Tx, id: string): Promise<void> {
+  const list = await tx.select({ id: bookings.id, name: bookings.travellerName, booker: families.firstName, phone: families.phone, trip: trips.name, start: trips.startDate, end: trips.endDate }).from(bookings).innerJoin(trips, eq(trips.id, bookings.tripId)).innerJoin(families, eq(families.id, bookings.familyId)).where(and(eq(bookings.tripId, id), TAKES_SEAT));
+  for (const item of list) await queueMessage(tx, { templateId: "tpl-dates", to: item.phone, bookingId: item.id, fields: { booker_name: item.booker, traveller_name: item.name, trip_name: item.trip, trip_dates: formatDateRange(item.start, item.end) } });
 }
 
 const STATUS: Record<TripStatus, string> = { draft: "Draft", published: "Published", archived: "Archived" };

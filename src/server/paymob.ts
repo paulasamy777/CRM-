@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
-import { serverEnv } from "./env";
+import { serverEnv, usesStandIns } from "./env";
 
 /**
  * Paymob Egypt: the Intention API, the hosted checkout, refunds, and the signature of the callback.
@@ -11,8 +11,7 @@ const HOST = "https://accept.paymob.com";
 
 /** Stands in for Paymob until the owner gives the keys. It never runs next to real keys. */
 export function isTestMode(): boolean {
-  const { PAYMOB_SECRET_KEY, PAYMOB_TEST } = serverEnv();
-  return !PAYMOB_SECRET_KEY && (PAYMOB_TEST === "true" || process.env.NODE_ENV !== "production");
+  return !serverEnv().PAYMOB_SECRET_KEY && usesStandIns();
 }
 
 const notReady = () => new ApiError(503, "paymob_not_configured", "Card payments are not set up yet. Please contact TripIt.");

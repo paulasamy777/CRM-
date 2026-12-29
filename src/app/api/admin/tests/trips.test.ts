@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { httpApi as api } from "@/lib/api/http";
 import { addDays, cairoDate } from "@/lib/dates";
 import { db } from "@/server/db";
-import { jobs, trips } from "@/server/schema";
+import { jobs, messages, trips } from "@/server/schema";
 import { GET as openFile } from "../../files/[id]/route";
 import { failsWith, MANAGER, signInAs, url, useRealApi } from "./browser";
 
@@ -131,5 +131,16 @@ describe.skipIf(!url)("schools, content and settings", () => {
     await api.settings.saveAdjustments({ ...estimates.adjustments, version: estimates.version, peak: 10 });
     const { rows } = await api.audit.list({ filters: { area: ["settings"] }, pageSize: 5 });
     expect(rows.map((row) => row.action)).toEqual(["Adjustments", "Siwa", "Rule added", "ID reminder", "Changed"]);
+  });
+
+  it("tells every family with a seat about new dates, once", async () => {
+    const trip = await api.trips.get("trp-fayoum-desert-escape");
+    const saved = await api.trips.save(trip.id, "basics", { version: trip.version, values: { startDate: addDays(trip.basics.startDate, 7), endDate: addDays(trip.basics.endDate, 7), departureTime: "06:30" } });
+    expect(saved.basics.departureTime).toBe("06:30");
+    const rows = await db().select().from(messages).where(eq(messages.name, "New trip dates"));
+    expect(rows).toHaveLength(trip.seatsBooked);
+    expect(rows[0].body).toMatch(/has new dates: \d/);
+    await api.trips.save(trip.id, "basics", { version: saved.version, values: { name: "Fayoum" } });
+    expect(await db().select().from(messages).where(eq(messages.name, "New trip dates"))).toHaveLength(trip.seatsBooked);
   });
 });
