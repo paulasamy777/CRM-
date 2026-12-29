@@ -186,3 +186,10 @@ test("a long page draws only the rows near the screen", async ({ page }) => {
   // Browsers round the row heights, so allow a pixel or two.
   expect(Math.abs((await page.evaluate(() => document.documentElement.scrollHeight)) - height)).toBeLessThan(4);
 });
+
+test("an empty list says that the date filter hides the rest", async ({ page }) => {
+  await open(page, "/trips?range=2020-01-01..2020-01-02");
+  await expect(page.getByText("Nothing in this period")).toBeVisible();
+  await page.getByRole("button", { name: "Show all dates" }).click();
+  await expect(page.getByRole("link", { name: /Sokhna Sea Days/ }).first()).toBeVisible();
+});
