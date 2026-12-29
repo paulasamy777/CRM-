@@ -63,11 +63,15 @@ export function matches(q: string, texts: (string | null | undefined)[]): boolea
   return texts.some((text) => text && (normalize(text).includes(needle) || normalize(text).includes(local)));
 }
 
+const TIME = /^\d{4}-\d\d-\d\dT/;
+
 function compare(a: Comparable, b: Comparable): number {
   if (a === b) return 0;
   // Empty values go last.
   if (a === null || a === undefined) return 1;
   if (b === null || b === undefined) return -1;
+  // Times may carry different offsets, so they are compared as moments.
+  if (typeof a === "string" && typeof b === "string" && TIME.test(a) && TIME.test(b)) return Date.parse(a) - Date.parse(b);
   return typeof a === "string" && typeof b === "string" ? a.localeCompare(b) : a < b ? -1 : 1;
 }
 

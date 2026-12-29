@@ -33,7 +33,7 @@ export function SummaryCard({ booking, onExtend }: { booking: BookingDetail; onE
         <div className="mb-4 rounded-control border border-warning-line bg-warning-bg p-3">
           <p className="font-medium text-warning">The family asked to cancel</p>
           {canDecide ? (
-            <Link href={routes.cancellations} className="text-sm underline">
+            <Link href={routes.cancellation(cancellationId)} className="text-sm underline">
               Review the request
             </Link>
           ) : null}

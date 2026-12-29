@@ -98,7 +98,7 @@ function buildTrip(seed: Seed, index: number): TripRecord {
       freeTeacherSeats: school ? 6 : 0,
       addons: (seed.addons ?? []).map(([name, price, limit], i) => ({ id: `${id}-addon-${i + 1}`, name, price: price * EGP, limit, enabled: true })),
       refundTiers: [
-        { minDays: 60, percent: 90 },
+        { minDays: 61, percent: 90 },
         { minDays: 30, percent: 50 },
         { minDays: 14, percent: 25 },
         { minDays: 0, percent: 0 },

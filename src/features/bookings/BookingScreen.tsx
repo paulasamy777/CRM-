@@ -3,12 +3,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Ellipsis, Link2, Send, Wallet } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useExport } from "@/components/data-table";
 import { ErrorState, Loading, Skeleton } from "@/components/feedback";
 import { RecordPaymentDialog } from "@/components/payments/RecordPaymentDialog";
 import { WaiveDialog } from "@/components/payments/WaiveDialog";
-import { useBookingSaved } from "@/components/payments/useBookingSaved";
+import { useBookingSaved, useMoneyChanged } from "@/components/payments/useBookingSaved";
 import { ReminderDialog } from "@/components/reminders/ReminderDialog";
 import { PageBody, PageHeader } from "@/components/shell/PageHeader";
 import { StatusChip } from "@/components/status/StatusChip";
@@ -51,7 +52,7 @@ export function BookingScreen({ id }: { id: string }) {
   return <Loaded booking={query.data} onReload={() => query.refetch()} />;
 }
 
-type Open = "record" | "hold" | { waive: Installment } | { remind: ReminderInput["kind"] } | null;
+type Open = "record" | "hold" | "cancel" | { waive: Installment } | { remind: ReminderInput["kind"] } | null;
 
 function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () => void }) {
   const [open, setOpen] = useState<Open>(null);
@@ -107,7 +108,7 @@ function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () =>
                 Record payment
               </Button>
             ) : null}
-            {slip.guardianLink || canExport || can("remind_payment") || can("extend_hold") ? (
+            {slip.guardianLink || canExport || can("remind_payment") || can("extend_hold") || can("cancel") ? (
               <Menu
                 trigger={
                   <IconButton label="More actions" variant="outline" size="md">
@@ -129,6 +130,11 @@ function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () =>
                 ) : null}
                 {can("extend_hold") ? <MenuItem onSelect={() => setOpen("hold")}>Extend the hold</MenuItem> : null}
                 {canExport ? <MenuItem onSelect={() => runExport.mutate({ kind: "bookings", format: "pdf", params: {}, target: { ids: [id] } })}>Export as PDF</MenuItem> : null}
+                {can("cancel") && !booking.cancellationId ? (
+                  <MenuItem danger onSelect={() => setOpen("cancel")}>
+                    Cancel booking
+                  </MenuItem>
+                ) : null}
               </Menu>
             ) : null}
           </>
@@ -159,9 +165,35 @@ function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () =>
 
       {open === "record" && next ? <RecordPaymentDialog bookingId={id} name={traveller.name} installment={next} onClose={close} /> : null}
       {open === "hold" ? <HoldDialog booking={booking} onClose={close} /> : null}
+      {open === "cancel" ? <CancelDialog booking={booking} onClose={close} /> : null}
       {open && typeof open === "object" && "waive" in open ? <WaiveDialog bookingId={id} name={traveller.name} installment={open.waive} onClose={close} /> : null}
       <ReminderDialog input={open && typeof open === "object" && "remind" in open ? { kind: open.remind, target: { ids: [id] } } : null} onClose={close} />
     </>
+  );
+}
+
+/** Opens the same request a family opens, so every refund goes through one review (design 10.4). */
+function CancelDialog({ booking, onClose }: { booking: BookingDetail; onClose: () => void }) {
+  const router = useRouter();
+  const changed = useMoneyChanged();
+  const start = useMutation({
+    mutationFn: (reason: string) => api.cancellations.open(booking.id, reason),
+    onSuccess: ({ id }) => {
+      changed();
+      router.push(routes.cancellation(id));
+    },
+  });
+  return (
+    <ReasonDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Cancel this booking"
+      description="Next you see what was paid and pick the refund. Nothing is cancelled before that."
+      confirmLabel="Continue"
+      pending={start.isPending || start.isSuccess}
+      error={start.isError ? getErrorMessage(start.error) : undefined}
+      onConfirm={(reason) => start.mutate(reason)}
+    />
   );
 }
 

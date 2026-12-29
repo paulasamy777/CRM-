@@ -36,6 +36,12 @@ export const queryKeys = {
   },
   payments: {
     all: ["payments"] as const,
+    list: (params: ListParams) => ["payments", "list", params] as const,
+    counts: ["payments", "counts"] as const,
+    receipts: (params: ListParams) => ["payments", "receipts", params] as const,
+    issues: (params: ListParams) => ["payments", "issues", params] as const,
+    cancellations: (params: ListParams) => ["payments", "cancellations", params] as const,
+    cancellation: (id: string) => ["payments", "cancellation", id] as const,
   },
   navCounts: ["nav-counts"] as const,
 };
