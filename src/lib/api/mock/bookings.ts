@@ -5,6 +5,7 @@ import type { BookingAction, BookingDetail, BookingRow, BookingStatus, Installme
 import type { BulkResult } from "../schemas/bulk";
 import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, checkVersion, newId, type BookingRecord, type InstallmentRecord } from "./db";
 import { day, minutesFromNow, now } from "./db/clock";
+import { placeOf } from "./logistics";
 import { invalid, listRows, mustFind, respond } from "./runtime";
 import { currentMockStaff } from "./session";
 
@@ -50,7 +51,7 @@ export function toBookingRow(booking: BookingRecord): BookingRow {
     outstanding: owes ? installments.filter((item) => !item.paidAt).reduce((sum, item) => sum + item.amount, 0) : 0,
     document: booking.document.status,
     room: roomOf(booking),
-    busSeat: null,
+    busSeat: placeOf("buses", booking.id),
     dietary: booking.health.dietary === "None" ? null : booking.health.dietary,
     createdAt: booking.createdAt,
     allowedStatuses: allowedStatuses[booking.status],
@@ -170,8 +171,8 @@ export function toBookingDetail(booking: BookingRecord): BookingDetail {
       guardianLink: permission.status === "awaiting_guardian" ? `https://tripit.example/sign/${booking.id}-mock` : null,
     },
     room: roomOf(booking),
-    roomName: null,
-    busSeat: null,
+    roomName: placeOf("rooms", booking.id),
+    busSeat: placeOf("buses", booking.id),
     boardingCode: booking.status === "confirmed" ? codeOf(booking).replace("TP-", "TRP ") : null,
     cancellationId: db().cancellations.find((item) => item.bookingId === booking.id && item.status === "requested")?.id ?? null,
     notes: booking.notes,

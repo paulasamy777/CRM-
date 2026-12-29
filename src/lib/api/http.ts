@@ -3,6 +3,7 @@ import { toQuery, type ListParams } from "./list";
 import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type BookingEdit, type BookingPatch, type BulkStatusInput, type PaymentInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
 import { documentDetailSchema, documentPageSchema, type Side } from "./schemas/document";
+import { boardSchema, type BoardKind } from "./schemas/logistics";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
 import { exportSchema, type ExportInput } from "./schemas/export";
@@ -117,6 +118,15 @@ export const httpApi = {
     uploadTerms: (id: string, input: { version: number; file: File }) => request(`/trips/${id}/school-terms`, { method: "POST", body: toForm(input.file, { version: String(input.version) }), schema: tripDetailSchema }),
     termsUrl: (id: string, kind: "agency" | "school") => request(`/trips/${id}/terms/${kind}`, { schema: z.object({ url: z.string() }) }),
     pairs: (id: string, signal?: AbortSignal) => request(`/trips/${id}/pairs`, { schema: tripPairsSchema, signal }),
+  },
+  logistics: {
+    board: (kind: BoardKind, tripId: string, signal?: AbortSignal) => request(`/trips/${tripId}/${kind}`, { schema: boardSchema, signal }),
+    addUnits: (kind: BoardKind, tripId: string, input: { names: string[]; capacity: number }) => request(`/trips/${tripId}/${kind}`, { method: "POST", body: input, schema: boardSchema }),
+    updateUnit: (kind: BoardKind, tripId: string, unitId: string, input: { name: string; capacity: number }) => request(`/trips/${tripId}/${kind}/${unitId}`, { method: "PATCH", body: input, schema: boardSchema }),
+    /** Everyone in it goes back to the list of people without a place. */
+    removeUnit: (kind: BoardKind, tripId: string, unitId: string) => request(`/trips/${tripId}/${kind}/${unitId}`, { method: "DELETE", schema: boardSchema }),
+    /** Refused when it breaks the capacity. The server picks bus seats unless one is named. */
+    move: (kind: BoardKind, tripId: string, input: { bookingIds: string[]; unitId: string | null; seat?: number }) => request(`/trips/${tripId}/${kind}/assignments`, { method: "PUT", body: input, schema: boardSchema }),
   },
   cancellations: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/cancellations${toQuery(params)}`, { schema: cancellationPageSchema, signal }),
