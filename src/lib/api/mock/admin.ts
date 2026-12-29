@@ -1,5 +1,5 @@
 import { cairoDate } from "../../dates";
-import { FEATURES } from "../../auth/features";
+import { describePermissions } from "../../auth/features";
 import type { AdminApi } from "../http";
 import type { AuditRow, Member, Role } from "../schemas/admin";
 import { addAudit, checkVersion, codeOf, db, newId, type RoleRecord, type StaffRecord } from "./db";
@@ -56,9 +56,6 @@ function checkName(name: string, id?: string) {
   if (!name.trim()) throw invalid("Give the role a name.");
   if (db().roles.some((role) => role.id !== id && role.name.toLowerCase() === name.trim().toLowerCase())) throw invalid(`There is already a role called ${name.trim()}.`);
 }
-
-const NAMES = new Map(FEATURES.flatMap(({ features }) => features.flatMap(({ label, toggles }) => toggles.map((toggle) => [toggle.key, `${label}: ${toggle.label.toLowerCase()}`] as const))));
-const describe = (keys: string[]) => keys.map((key) => NAMES.get(key as never) ?? key).join(", ") || null;
 
 export const teamMock: AdminApi["team"] = {
   get: (signal) =>
@@ -127,8 +124,8 @@ export const rolesMock: AdminApi["roles"] = {
       const added = input.permissions.filter((key) => !role.permissions.includes(key));
       const removed = role.permissions.filter((key) => !input.permissions.includes(key));
       const record = { id, label: input.name };
-      if (added.length) addAudit({ area: "role", record, action: "Turned on", after: describe(added) });
-      if (removed.length) addAudit({ area: "role", record, action: "Turned off", after: describe(removed) });
+      if (added.length) addAudit({ area: "role", record, action: "Turned on", after: describePermissions(added) });
+      if (removed.length) addAudit({ area: "role", record, action: "Turned off", after: describePermissions(removed) });
       if (input.name !== role.name) addAudit({ area: "role", record, action: "Name", before: role.name, after: input.name });
       Object.assign(role, input, { version: version + 1 });
       return toRole(role);

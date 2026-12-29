@@ -68,8 +68,7 @@ export function useRealApi() {
     await start();
     await signInAs(ADMIN);
   });
-  afterAll(async () => {
-    await pool().end();
+  afterAll(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
