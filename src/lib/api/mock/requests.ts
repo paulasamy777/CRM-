@@ -51,7 +51,7 @@ const toDetail = (record: RequestRecord): RequestDetail => ({
   notes: record.notes,
   estimate: record.estimate,
   quote: record.quote,
-  suggestion: suggestQuote(record),
+  suggestion: suggestQuote(record, db().settings.planExtras),
   allowedStages: allowedStages[record.stage],
   history: record.history.toReversed(),
 });

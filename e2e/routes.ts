@@ -57,6 +57,7 @@ export const ROUTES: string[] = [
   "/audit",
   "/no-access",
   "/set-password",
+  "/forgot-password",
 ];
 
 /** UX-11: small phone, phone, tablet, desktop. */

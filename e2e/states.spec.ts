@@ -2,7 +2,7 @@ import { expect, open, test } from "./fixtures";
 import { ROUTES } from "./routes";
 
 /** Pages behind a permission that load data. */
-const PAGES = ROUTES.filter((route) => !route.startsWith("/dev/") && !["/no-access", "/set-password"].includes(route));
+const PAGES = ROUTES.filter((route) => !route.startsWith("/dev/") && !["/no-access", "/set-password", "/forgot-password"].includes(route));
 const withMock = (route: string, state: string) => `${route}${route.includes("?") ? "&" : "?"}mock=${state}`;
 /** The first permission in the page guard. The trip-day app is for trip managers, and Staff get it when an Admin turns it on. */
 const ADMIN_ONLY = /^\/(content|team|roles|settings|audit|field)/;

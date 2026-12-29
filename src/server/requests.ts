@@ -8,7 +8,7 @@ import { blankTrip } from "@/lib/blankTrip";
 import { cairoDate, formatDate } from "@/lib/dates";
 import { estimateFor, ruleFor } from "@/lib/estimate";
 import { formatEgp } from "@/lib/money";
-import { EXTRAS, suggestQuote } from "@/lib/quote";
+import { suggestQuote } from "@/lib/quote";
 import { addAudit } from "./audit";
 import { db, type Executor, type Tx } from "./db";
 import { serverEnv } from "./env";
@@ -63,7 +63,7 @@ async function toDetail(tx: Executor, row: Row): Promise<RequestDetail> {
     version: row.version,
     teachers,
     quote: row.quote,
-    suggestion: suggestQuote({ ...details, teachers, destination, days, students }),
+    suggestion: suggestQuote({ ...details, teachers, destination, days, students }, (await getSettings(tx)).planExtras),
     allowedStages: ALLOWED[row.stage],
     history: history.map(({ seq, at, by, action, before, after, reason }) => ({ id: `aud-${seq}`, at: at.toISOString(), by, action, before, after, reason })),
   };
@@ -217,7 +217,7 @@ export async function publicEstimates() {
   return {
     rules: rules.filter((rule) => rule.status === "active").map(({ id, destination, days, minSize, maxSize, price }) => ({ id, destinationId: slugOf(destination), destinationName: destination, days, minSize, maxSize, price })),
     adjustments,
-    extras: EXTRAS.map(({ id, name, price }) => ({ id, name, perStudent: price })),
+    extras: (await getSettings()).planExtras.map(({ id, name, price }) => ({ id, name, perStudent: price })),
   };
 }
 
@@ -248,7 +248,7 @@ export async function submitPlan(input: PlanInput, key: string, ip: string): Pro
       const isSure = input.preferredMonth !== "not_sure";
       const month = `${isSure ? input.preferredMonth : cairoDate().slice(0, 7)}-01`;
       const rule = ruleFor(rules, { destination, days: input.days, students: input.groupSize });
-      const extras = EXTRAS.filter((extra) => input.extraIds.includes(extra.id));
+      const extras = (await getSettings(tx)).planExtras.filter((extra) => input.extraIds.includes(extra.id));
       const more = extras.reduce((sum, extra) => sum + extra.price, 0);
       const range = rule && estimateFor(rule, adjustments, { students: input.groupSize, month: isSure ? Number(input.preferredMonth.slice(5)) : 0 });
       const row = {

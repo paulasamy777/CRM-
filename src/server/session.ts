@@ -1,9 +1,12 @@
 import "server-only";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import type { Preferences, StaffSession } from "@/lib/api/schemas/session";
 import type { PermissionKey } from "@/lib/auth/permissions";
+import { addAudit } from "./audit";
 import { db } from "./db";
+import { serverEnv } from "./env";
 import { invalid } from "./errors";
+import { assertMail, sendMail } from "./mail";
 import { clearTries, countTry } from "./rate-limit";
 import { roles, staffInvites, staffSessions, staffUsers } from "./schema";
 import { checkPassword, hashPassword, hashToken, newToken } from "./secrets";
@@ -14,6 +17,7 @@ export const SESSION_COOKIE = secure ? "__Host-tripit_session" : "tripit_session
 /** The page reads this one and sends it back in X-CSRF-Token. */
 export const CSRF_COOKIE = "tripit_csrf";
 const SESSION_DAYS = 7;
+const RESET_MINUTES = 60;
 
 const DEFAULT_PREFERENCES: Preferences = { theme: "system", density: "comfortable", range: null, tables: {} };
 
@@ -88,23 +92,42 @@ export async function signOut(staff: Staff): Promise<Headers> {
   return sessionCookies("", "", 0);
 }
 
-/** The link from an invitation. It works once. */
+/**
+ * A link to choose a new password. The answer is always the same, and it does not wait for the email, so nobody
+ * learns here who works at TripIt.
+ */
+export async function forgotPassword(input: string, ip: string): Promise<void> {
+  const email = input.trim().toLowerCase();
+  await countTry(`forgot:${ip}`, 20);
+  await countTry(`forgot:${email}`, 5);
+  assertMail();
+  const [staff] = await db().select().from(staffUsers).where(and(eq(staffUsers.email, email), eq(staffUsers.status, "active")));
+  if (!staff) return;
+  const token = newToken();
+  const values = { tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000) };
+  await db().insert(staffInvites).values({ staffId: staff.id, ...values }).onConflictDoUpdate({ target: staffInvites.staffId, set: values });
+  const link = `${new URL("/set-password", serverEnv().APP_ORIGIN)}#${token}`;
+  void sendMail({ to: staff.email, subject: "Choose a new TripIt password", text: `Hello ${staff.name},\n\nChoose a new password for the TripIt back office here:\n${link}\n\nThe link works once, for ${RESET_MINUTES} minutes. If you did not ask for it, ignore this email. Your password stays the same.` }).catch(() => {
+    // eslint-disable-next-line no-console
+    console.error("A password email could not be sent.");
+  });
+}
+
+/** The link from an invitation or from a forgotten password. It works once. */
 export async function setPassword({ token, password }: { token: string; password: string }, ip: string): Promise<void> {
   await countTry(`set-password:${ip}`, 20);
   const passwordHash = await hashPassword(password);
   await db().transaction(async (tx) => {
-    const [invite] = await tx
+    const [link] = await tx
       .delete(staffInvites)
       .where(and(eq(staffInvites.tokenHash, hashToken(token)), gt(staffInvites.expiresAt, sql`now()`)))
       .returning();
-    const [staff] = invite
-      ? await tx
-          .update(staffUsers)
-          .set({ passwordHash, status: "active", version: sql`${staffUsers.version} + 1` })
-          .where(and(eq(staffUsers.id, invite.staffId), eq(staffUsers.status, "invited")))
-          .returning()
-      : [];
-    if (!staff) throw invalid("This link has expired or was already used. Ask an Admin to send a new invitation.");
+    const [before] = link ? await tx.select().from(staffUsers).where(and(eq(staffUsers.id, link.staffId), ne(staffUsers.status, "inactive"))).for("update") : [];
+    if (!before) throw invalid("This link has expired or was already used. Ask for a new one.");
+    await tx.update(staffUsers).set({ passwordHash, status: "active", version: before.version + 1 }).where(eq(staffUsers.id, before.id));
+    // Whoever knew the old password is out, on every computer.
+    await tx.delete(staffSessions).where(eq(staffSessions.staffId, before.id));
+    if (before.status === "active") await addAudit(tx, before.name, { area: "team", record: { id: before.id, label: before.name }, action: "New password" });
   });
 }
 

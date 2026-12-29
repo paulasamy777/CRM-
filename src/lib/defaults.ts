@@ -7,6 +7,11 @@ export const defaultSettings = (): Settings => ({
   payments: { methods: { card: true, instapay: true, cash: true }, holdHours: { card: 24, cash: 48 } },
   reminders: { installmentDays: [7, 1], installmentOverdue: true, documentDays: [14, 7, 1] },
   retentionDays: 30,
+  planExtras: [
+    { id: "extra-1", name: "Quad bikes", price: 65_000 },
+    { id: "extra-2", name: "Stargazing guide", price: 30_000 },
+    { id: "extra-3", name: "Boat ride", price: 45_000 },
+  ],
 });
 
 /** From the approved Estimate rules screen. */

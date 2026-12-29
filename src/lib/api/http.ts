@@ -4,7 +4,7 @@ import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type Book
 import { bulkResultSchema } from "./schemas/bulk";
 import { auditPageSchema, memberSchema, roleSchema, teamSchema, type MemberInput, type RoleInput } from "./schemas/admin";
 import { contentSchema, type ContentPatch } from "./schemas/content";
-import { estimateRuleSchema, estimatesSchema, settingsSchema, templateSchema, type Adjustments, type EstimateRule, type EstimateRuleInput, type SettingsPatch } from "./schemas/settings";
+import { agencyTermsSchema, estimateRuleSchema, estimatesSchema, settingsSchema, templateSchema, type Adjustments, type EstimateRule, type EstimateRuleInput, type SettingsPatch } from "./schemas/settings";
 import { familyDetailSchema, familyPageSchema, schoolDetailSchema, schoolPageSchema, type SchoolInput } from "./schemas/directory";
 import { documentDetailSchema, documentPageSchema, type Side } from "./schemas/document";
 import { boardSchema, type BoardKind } from "./schemas/logistics";
@@ -33,7 +33,9 @@ function toForm(file: File, fields: Record<string, string> = {}): FormData {
 export const httpApi = {
   session: {
     signIn: (input: { email: string; password: string }) => request("/auth/login", { method: "POST", body: input, schema: nothing }),
-    /** From the link in an invitation. It works once. */
+    /** Sends a link. The answer is the same for an address nobody has. */
+    forgotPassword: (email: string) => request("/auth/forgot-password", { method: "POST", body: { email }, schema: nothing }),
+    /** From the link in an email. It works once. */
     setPassword: (input: { token: string; password: string }) => request("/auth/set-password", { method: "POST", body: input, schema: nothing }),
     signOut: () => request("/auth/sign-out", { method: "POST", schema: nothing }),
     me: (signal?: AbortSignal) => request("/me", { schema: staffSessionSchema, signal }),
@@ -171,6 +173,9 @@ export const httpApi = {
   settings: {
     get: (signal?: AbortSignal) => request("/settings", { schema: settingsSchema, signal }),
     save: (input: SettingsPatch & { version: number }) => request("/settings", { method: "PATCH", body: input, schema: settingsSchema }),
+    /** The TripIt terms on every permission slip. A new file is a new version. */
+    terms: (signal?: AbortSignal) => request("/settings/terms", { schema: agencyTermsSchema, signal }),
+    uploadTerms: (file: File) => request("/settings/terms", { method: "POST", body: toForm(file), schema: agencyTermsSchema }),
     templates: (signal?: AbortSignal) => request("/settings/templates", { schema: z.array(templateSchema), signal }),
     /** Refused when the text uses a field this message does not have. */
     saveTemplate: (id: string, input: { version: number; subject: string | null; body: string }) => request(`/settings/templates/${id}`, { method: "PATCH", body: input, schema: templateSchema }),

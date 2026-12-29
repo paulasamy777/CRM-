@@ -19,6 +19,7 @@ const version = z.number().int();
 const password = z.string().min(10, "Use at least 10 characters").max(200);
 
 export const signInInput = z.object({ email: z.string().max(320), password: z.string().max(200) });
+export const forgotStaffInput = z.object({ email: z.email("Enter your work email, such as name@example.com").max(320) });
 export const setPasswordInput = z.object({ token: z.string().min(1).max(200), password });
 export const preferencesInput = preferencesSchema.partial();
 
@@ -73,6 +74,7 @@ export const settingsInput = settingsSchema
     payments: z.object({ methods: settingsSchema.shape.payments.shape.methods, holdHours: z.object({ card: z.number().int().min(1).max(720), cash: z.number().int().min(1).max(720) }) }),
     reminders: z.object({ installmentDays: dayList, installmentOverdue: z.boolean(), documentDays: dayList }),
     retentionDays: z.number().int().min(1).max(3650),
+    planExtras: z.array(z.object({ id: z.string().min(1).max(64), name: z.string().trim().min(1, "Write a name").max(80), price: z.number().int().min(1).max(100_000_000) })).max(30),
   })
   .partial()
   .extend({ version });

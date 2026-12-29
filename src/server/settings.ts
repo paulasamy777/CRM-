@@ -1,18 +1,20 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
-import type { Adjustments, Estimates, EstimateRule, EstimateRuleInput, Settings, SettingsPatch, Template } from "@/lib/api/schemas/settings";
-import { defaultTemplates } from "@/lib/defaults";
+import { and, asc, eq, sql } from "drizzle-orm";
+import type { Adjustments, AgencyTerms, Estimates, EstimateRule, EstimateRuleInput, Settings, SettingsPatch, Template } from "@/lib/api/schemas/settings";
+import { defaultSettings, defaultTemplates } from "@/lib/defaults";
 import { formatEgp } from "@/lib/money";
 import { templateProblem } from "@/lib/template";
 import { addAudit } from "./audit";
 import { db, type Executor } from "./db";
 import { conflict, invalid, notFound } from "./errors";
+import { filesById, PDF, privateUrl, readForm, saveUpload } from "./files";
 import { newId } from "./ids";
 import { refreshWebsite } from "./jobs";
 import { TEMPLATES } from "./messages";
-import { estimateRules, templates } from "./schema";
+import { estimateRules, singletons, templates, type StoredTerms } from "./schema";
 import type { Staff } from "./session";
 import { readSingleton, saveSingleton } from "./singletons";
+import { agencyTerms } from "./trips";
 
 const ESTIMATES = { id: "estimate-rules", label: "Estimate rules" };
 const SECTIONS: Record<keyof SettingsPatch, { id: string; label: string }> = {
@@ -20,6 +22,7 @@ const SECTIONS: Record<keyof SettingsPatch, { id: string; label: string }> = {
   payments: { id: "payments", label: "Payments" },
   reminders: { id: "messages", label: "Automatic reminders" },
   retentionDays: { id: "documents", label: "Days that ID photos are kept" },
+  planExtras: { id: "estimate-rules", label: "Extras of Plan a Trip" },
 };
 
 const days = (list: number[]) => (list.length ? `${list.join(", ")} days before` : "None");
@@ -29,15 +32,19 @@ const WORDS: { [K in keyof SettingsPatch]-?: (value: Settings[K]) => string } = 
   payments: ({ methods, holdHours }) => `${[methods.card && "card", methods.instapay && "InstaPay", methods.cash && "cash"].filter(Boolean).join(", ")}; held ${holdHours.card} h for card, ${holdHours.cash} h for cash`,
   reminders: ({ installmentDays, installmentOverdue, documentDays }) => `Installments: ${days(installmentDays)}${installmentOverdue ? " and once overdue" : ""}; IDs: ${days(documentDays)}`,
   retentionDays: String,
+  planExtras: (value) => value.map(({ name, price }) => `${name} ${formatEgp(price)}`).join(", ") || "None",
 };
 
 export async function getSettings(tx: Executor = db()): Promise<Settings> {
   const { version, data } = (await readSingleton<Omit<Settings, "version">>(tx, "settings"))!;
-  return { ...data, version };
+  // A setting that is newer than the saved ones starts with its default.
+  return { ...defaultSettings(), ...data, version };
 }
 
 export function saveSettings(staff: Staff, { version, ...patch }: SettingsPatch & { version: number }): Promise<Settings> {
   if (patch.payments && !Object.values(patch.payments.methods).some(Boolean)) throw invalid("Keep at least one way to pay on.");
+  const names = patch.planExtras?.map((extra) => extra.name.toLowerCase());
+  if (names && new Set(names).size !== names.length) throw invalid("Two extras have the same name.");
   if (patch.requestEmails && !patch.requestEmails.length) throw invalid("Someone has to get new requests.");
   return db().transaction(async (tx) => {
     const { version: _version, ...before } = await getSettings(tx);
@@ -46,7 +53,30 @@ export function saveSettings(staff: Staff, { version, ...patch }: SettingsPatch 
       const say = WORDS[key] as (value: unknown) => string;
       await addAudit(tx, staff, { area: "settings", record: SECTIONS[key], action: "Changed", before: say(before[key]), after: say(patch[key]) });
     }
+    if (patch.planExtras) await refreshWebsite(tx, ["site"]);
     return getSettings(tx);
+  });
+}
+
+/** The PDF behind every permission slip (DSH-87). */
+export async function getAgencyTerms(tx: Executor = db()): Promise<AgencyTerms> {
+  const stored = await agencyTerms(tx);
+  const file = stored && (await filesById(tx, [stored.fileId])).get(stored.fileId);
+  return { terms: stored && { version: stored.version, updatedAt: stored.updatedAt, fileName: stored.fileName }, url: file ? privateUrl(file) : null };
+}
+
+/** A new file is a new version. Slips that are already signed keep the version they were signed with. */
+export async function uploadAgencyTerms(staff: Staff, request: Request): Promise<AgencyTerms> {
+  const form = await readForm(request);
+  return db().transaction(async (tx) => {
+    // Two uploads at the same moment become two versions.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('agency-terms'))`);
+    const last = await agencyTerms(tx);
+    const file = await saveUpload(tx, form.get("file"), PDF, false);
+    const data: StoredTerms = { version: String(Number(last?.version ?? 0) + 1), updatedAt: new Date().toISOString(), fileName: file.name, fileId: file.id };
+    await tx.insert(singletons).values({ key: "agency-terms", data }).onConflictDoUpdate({ target: singletons.key, set: { data, version: sql`${singletons.version} + 1` } });
+    await addAudit(tx, staff, { area: "settings", record: { id: "documents", label: "TripIt terms" }, action: "New version", before: last && `Version ${last.version}`, after: `Version ${data.version}` });
+    return getAgencyTerms(tx);
   });
 }
 

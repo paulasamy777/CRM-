@@ -65,6 +65,7 @@ export const sessionMock: AdminApi["session"] = {
       },
       { write: true },
     ),
+  forgotPassword: () => respond(() => undefined, { write: true, open: true }),
   setPassword: () => respond(() => undefined, { write: true, open: true }),
   navCounts: (signal) => respond(() => ({ requests: db().requests.filter((request) => request.stage === "new").length, documents: db().bookings.filter((booking) => booking.document.status === "submitted").length }), { signal }),
 };

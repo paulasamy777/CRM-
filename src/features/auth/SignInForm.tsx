@@ -2,12 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Input } from "@/components/ui";
 import { api, getErrorMessage } from "@/lib/api";
 import { loadPage } from "@/lib/auth/next";
 import { USE_MOCK } from "@/lib/env";
+import { routes } from "@/lib/routes";
 import { MockAccounts } from "./MockAccounts";
 
 const schema = z.object({
@@ -47,6 +49,9 @@ export function SignInForm({ next }: { next: string }) {
         <Button type="submit" variant="primary" size="lg" loading={busy}>
           Sign in
         </Button>
+        <Link href={routes.forgotPassword} className="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-4">
+          Forgot your password?
+        </Link>
       </form>
       {USE_MOCK ? <MockAccounts disabled={busy} onPick={(values) => signIn.mutate(values)} /> : null}
     </>

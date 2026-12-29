@@ -3,6 +3,7 @@ import type { AdminApi } from "../http";
 import { formatEgp } from "../../money";
 import type { EstimateRuleInput, SettingsPatch } from "../schemas/settings";
 import { addAudit, checkVersion, db, newId } from "./db";
+import { AGENCY_TERMS } from "./db/trips";
 import { invalid, mustFind, respond } from "./runtime";
 
 const ESTIMATES = { id: "estimate-rules", label: "Estimate rules" };
@@ -11,6 +12,7 @@ const SECTION_OF: Record<keyof SettingsPatch, { id: string; label: string }> = {
   payments: { id: "payments", label: "Payments" },
   reminders: { id: "messages", label: "Automatic reminders" },
   retentionDays: { id: "documents", label: "Days that ID photos are kept" },
+  planExtras: { id: "estimate-rules", label: "Extras of Plan a Trip" },
 };
 /** Enough for a mock: "card on, cash off, 24, 48". The server writes better sentences. */
 const describe = (value: unknown): string => {
@@ -36,6 +38,13 @@ export const settingsMock: AdminApi["settings"] = {
       if (patch.requestEmails && !patch.requestEmails.length) throw invalid("Someone has to get new requests.");
       for (const key of Object.keys(patch) as (keyof typeof patch)[]) addAudit({ area: "settings", record: { id: SECTION_OF[key].id, label: SECTION_OF[key].label }, action: "Changed", before: describe(settings[key]), after: describe(patch[key]) });
       return (db().settings = { ...settings, ...patch, version: version + 1 });
+    }, write),
+  terms: (signal) => respond(() => ({ terms: AGENCY_TERMS, url: "/images/mock/receipt.svg" }), { signal }),
+  uploadTerms: (file) =>
+    respond(() => {
+      Object.assign(AGENCY_TERMS, { version: String(Number(AGENCY_TERMS.version) + 1), updatedAt: new Date().toISOString(), fileName: file.name });
+      addAudit({ area: "settings", record: { id: "documents", label: "TripIt terms" }, action: "New version", after: `Version ${AGENCY_TERMS.version}` });
+      return { terms: AGENCY_TERMS, url: "/images/mock/receipt.svg" };
     }, write),
   templates: (signal) => respond(() => db().templates, { signal }),
   saveTemplate: (id, { version, subject, body }) =>
