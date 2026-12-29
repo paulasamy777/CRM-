@@ -112,7 +112,7 @@ export async function openFile(id: string, search: URLSearchParams): Promise<Res
     headers: {
       "Content-Type": file.type,
       "Content-Length": String(bytes.length),
-      "Content-Disposition": `${file.type === "application/zip" || file.type.includes("sheet") ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      "Content-Disposition": `${file.expiresAt ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
       "Cache-Control": file.isPublic ? "public, max-age=31536000, immutable" : "private, no-store",
       "X-Robots-Tag": file.isPublic ? "all" : "noindex",
     },

@@ -7,7 +7,8 @@ import type { ExportInput } from "@/lib/api/schemas/export";
 import { REPORT_KINDS } from "@/lib/api/schemas/report";
 import { db } from "@/server/db";
 import { deleteExpiredFiles } from "@/server/files";
-import { auditLog, bookings, files } from "@/server/schema";
+import { auditLog, bookings, families, files } from "@/server/schema";
+import { website } from "../../v1/tests/website";
 import { GET as openFile } from "../../files/[id]/route";
 import { failsWith, MANAGER, signInAs, url, useRealApi } from "./browser";
 
@@ -60,6 +61,17 @@ describe.skipIf(!url)("exports", { timeout: 30_000 }, () => {
     const names = Object.keys((await JSZip.loadAsync(bytes)).files);
     expect(names).toEqual(expect.arrayContaining(["manifest.csv", "ID sheet.pdf", expect.stringMatching(/^TP-10450 .+\/id-front\.\w+$/), expect.stringMatching(/^TP-10450 .+\/permission-slip\.pdf$/)]));
     expect(await db().select().from(auditLog).where(eq(auditLog.action, "Downloaded as ZIP"))).toHaveLength(1);
+  });
+
+  it("makes a receipt for staff and for the family, and for no other family", async () => {
+    expect((await download({ kind: "receipt", format: "pdf", target: { ids: ["bkg-10450"] } })).fileName).toBe("tripit-receipt-TP-10450.pdf");
+    await expect(download({ kind: "receipt", format: "pdf", target: { ids: ["bkg-10462"] } })).rejects.toEqual(failsWith(422)); // held, nothing paid
+    const login = async (id: string) => {
+      const [{ email }] = await db().select({ email: families.email }).from(families).innerJoin(bookings, eq(bookings.familyId, families.id)).where(eq(bookings.id, id));
+      return (await website.post("/auth/login", { identifier: email, password: "a-demo-password" })).body.token as string;
+    };
+    expect((await website.get("/me/trips/TP-10450/receipt", { token: await login("bkg-10450") })).body.url).toMatch(/^http.+signature=/);
+    expect((await website.get("/me/trips/TP-10450/receipt", { token: await login("bkg-10451") })).status).toBe(404);
   });
 
   it("keeps an export for an hour only", async () => {

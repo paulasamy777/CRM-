@@ -20,6 +20,10 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 # Fonts for the PDFs.
 COPY --from=build --chown=node:node /app/assets ./assets
+# IDs, slips, receipts and photos. Mount a volume here, or every new release starts without them.
+RUN mkdir -p /data/uploads && chown node:node /data/uploads
+ENV UPLOADS_DIR=/data/uploads
+VOLUME /data/uploads
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

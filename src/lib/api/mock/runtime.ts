@@ -1,5 +1,4 @@
 import { ApiError } from "../errors";
-import { IS_MIXED } from "../../env";
 import type { ListParams, Page } from "../list";
 import { listRows as filterRows, type ListConfig } from "../listRows";
 import { currentMockUserId } from "./cookie";
@@ -21,8 +20,7 @@ export async function respond<T>(work: () => T, options: { write?: boolean; /** 
   const current = scenario();
   if (!inTests) await new Promise((resolve) => setTimeout(resolve, current === "slow" ? 4_000 : options.write ? 450 : 200));
   options.signal?.throwIfAborted();
-  // In mixed mode the real session is in a cookie that this code cannot see.
-  if (!inTests && !IS_MIXED && !options.open && !currentMockUserId()) throw new ApiError(401, "signed_out", "Please sign in again.");
+  if (!inTests && !options.open && !currentMockUserId()) throw new ApiError(401, "signed_out", "Please sign in again.");
   if (current === "error" && !options.write) throw new ApiError(500, "server_error", "The server had a problem. Please try again.");
   if (current === "forbidden") throw new ApiError(403, "forbidden", "You do not have access to this.");
   if (current === "conflict" && options.write) {

@@ -2,9 +2,9 @@ import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
 /**
- * The finished areas in a browser, on the real API and a real database. It needs an empty database:
- *   NEXT_PUBLIC_USE_MOCK=mixed npm run build
- *   DATABASE_URL=... DEMO_PASSWORD=a-demo-password npm run test:live
+ * The app in a browser, on the real API and a real database. It needs an empty database:
+ *   NEXT_PUBLIC_USE_MOCK=false npm run build
+ *   DATABASE_URL=... DEMO_PASSWORD=a-demo-password FILE_SECRET=<32 characters> npm run test:live
  */
 export default defineConfig({
   ...base,

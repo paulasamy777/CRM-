@@ -104,13 +104,13 @@ export async function tripSheet(staff: Staff, tripId: string): Promise<Uint8Arra
   const care = travellers.filter(({ health }) => [health.medical, health.dietary, health.requests].some((note) => !isEmpty(note)));
   const note = (value: string) => (isEmpty(value) ? null : value);
   pdf.heading("Health, food and requests");
-  pdf.table([text("Traveller"), text("Medical"), text("Food"), text("Requests"), text("Emergency contact"), text("Phone")], care.map(({ name, health, emergency }) => [name, note(health.medical), note(health.dietary), note(health.requests), emergency.name, formatPhone(emergency.phone)]), { empty: "Nobody wrote anything." });
+  await pdf.table([text("Traveller"), text("Medical"), text("Food"), text("Requests"), text("Emergency contact"), text("Phone")], care.map(({ name, health, emergency }) => [name, note(health.medical), note(health.dietary), note(health.requests), emergency.name, formatPhone(emergency.phone)]), { empty: "Nobody wrote anything." });
   pdf.heading("Everyone");
-  pdf.table([text("Traveller"), text("Code"), text("Grade"), text("Room"), text("Bus"), text("Emergency contact"), text("Phone"), text("Booked by"), text("Phone")], travellers.map((person) => [person.name, person.code, person.grade, person.room, person.bus, person.emergency.name, formatPhone(person.emergency.phone), person.booker.name, formatPhone(person.booker.phone)]));
+  await pdf.table([text("Traveller"), text("Code"), text("Grade"), text("Room"), text("Bus"), text("Emergency contact"), text("Phone"), text("Booked by"), text("Phone")], travellers.map((person) => [person.name, person.code, person.grade, person.room, person.bus, person.emergency.name, formatPhone(person.emergency.phone), person.booker.name, formatPhone(person.booker.phone)]));
   const unsigned = travellers.filter((person) => person.permission !== "signed");
   if (unsigned.length) {
     pdf.heading("Permission slip is missing");
-    pdf.table([text("Traveller"), text("Status")], unsigned.map((person) => [person.name, getStatus("permission", person.permission).label]));
+    await pdf.table([text("Traveller"), text("Status")], unsigned.map((person) => [person.name, getStatus("permission", person.permission).label]));
   }
   return pdf.finish();
 }

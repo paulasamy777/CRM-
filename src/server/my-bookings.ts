@@ -7,6 +7,7 @@ import { addHistory, codeOf, expireHolds, isActive, loadBookings, lockSeats, onc
 import { db, type Executor, type Tx } from "./db";
 import { invalid, notFound } from "./errors";
 import { coordinatedSchools, familyName, type Family } from "./family-session";
+import { offer, receiptPdf } from "./exports";
 import { tripMoments } from "./field";
 import { filesById, absoluteUrl, privateUrl } from "./files";
 import { newId } from "./ids";
@@ -178,6 +179,13 @@ export async function myBooking(family: Family, key: string) {
 export async function myMoments(family: Family, key: string) {
   const [booking] = (await findMine(db(), await visible(family), key)).list;
   return tripMoments(booking, booking.row.familyId === family.id);
+}
+
+/** The receipt of one traveller, for the family and for nobody else. */
+export async function myReceipt(family: Family, key: string) {
+  const [booking] = (await findMine(db(), eq(bookings.familyId, family.id), key)).list;
+  const { url, fileName } = await offer(await receiptPdf(booking), `tripit-receipt-${codeOf(booking.row)}.pdf`, "application/pdf");
+  return { url: absoluteUrl(url), fileName };
 }
 
 export async function setPhotoConsent(family: Family, key: string, consent: boolean) {

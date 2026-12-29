@@ -42,6 +42,7 @@ export class Pdf {
   readonly left = MARGIN;
   readonly right: number;
   readonly bottom = 46;
+  private readonly widths = new Map<string, number>();
   private constructor(
     private readonly file: PDFDocument,
     private readonly fonts: { latin: PDFFont; latinBold: PDFFont; arabic: PDFFont; arabicBold: PDFFont },
@@ -101,7 +102,11 @@ export class Pdf {
   }
 
   measure(text: string, size: number, bold = false): number {
-    return this.pieces(text, bold).reduce((width, piece) => width + piece.font.widthOfTextAtSize(piece.text, size), 0);
+    // A width grows with the size, so one measure of each text is enough. Long tables ask for the same ones many times.
+    const key = `${bold}${text}`;
+    const known = this.widths.get(key) ?? this.pieces(text, bold).reduce((width, piece) => width + piece.font.widthOfTextAtSize(piece.text, 1), 0);
+    this.widths.set(key, known);
+    return known * size;
   }
 
   /** Draws one line at the height of `y`. Characters that no font has are left out. */
@@ -199,7 +204,7 @@ export class Pdf {
     this.y -= 18;
   }
 
-  table(columns: Column[], rows: Cell[][], { empty = "Nothing to show." } = {}): void {
+  async table(columns: Column[], rows: Cell[][], { empty = "Nothing to show." } = {}): Promise<void> {
     const isNumber = (column: Column) => column.kind === "egp" || column.kind === "count";
     const show = (value: Cell, kind: Column["kind"]) => (value === null || value === "" ? "—" : typeof value === "number" ? (kind === "egp" ? formatEgp(value) : value.toLocaleString("en-US")) : kind === "date" ? formatDate(value) : value);
     const texts = rows.map((row) => row.map((value, index) => show(value, columns[index].kind)));
@@ -235,7 +240,9 @@ export class Pdf {
       this.y -= 10;
       return;
     }
-    for (const row of texts) {
+    for (const [index, row] of texts.entries()) {
+      // Other people use the same server while a long table is drawn.
+      if (index % 10 === 9) await new Promise(setImmediate);
       if (this.need(this.rowHeight(linesOf(row), height))) head();
       draw(row);
       this.page.drawLine({ start: { x: this.left, y: this.y }, end: { x: this.right, y: this.y }, thickness: 0.5, color: LINE });
@@ -292,6 +299,6 @@ export async function toPdf({ title, notes, columns, rows, figures, chart }: She
   const pdf = await Pdf.start(title, notes, { landscape: true });
   if (figures?.length) pdf.figures(figures);
   if (chart?.bars.length) pdf.bars(chart);
-  pdf.table(columns, rows);
+  await pdf.table(columns, rows);
   return pdf.finish();
 }

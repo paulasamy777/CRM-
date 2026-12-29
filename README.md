@@ -15,7 +15,7 @@ Development uses mock data, so no backend is needed. Add `?mock=slow`, `empty`, 
 
 ### With the real backend
 
-The backend is being built in this repository, one area at a time. It needs PostgreSQL 16. Copy `.env.example` to `.env.local`, set `NEXT_PUBLIC_USE_MOCK=mixed`, `DATABASE_URL` and `DEMO_PASSWORD`, then run `npm run dev`. The server creates the tables. Sign in as `admin@example.com` with that password.
+The backend is in this repository too, for this app and for the public website. It needs PostgreSQL 16. Copy `.env.example` to `.env.local`, set `NEXT_PUBLIC_USE_MOCK=false`, `DATABASE_URL` and `DEMO_PASSWORD`, then run `npm run dev`. The server creates the tables. Sign in as `admin@example.com` with that password.
 
 ```sh
 TEST_DATABASE_URL=postgres://... npm test   # also runs the database tests. They empty that database

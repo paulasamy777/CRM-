@@ -58,6 +58,7 @@ function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () =>
   const [open, setOpen] = useState<Open>(null);
   const canExport = useCan("exports.run");
   const canSeeTrip = useCan("trips.view");
+  const canSeePayments = useCan("payments.view");
   const runExport = useExport();
   const { id, code, trip, traveller, slip } = booking;
   const can = (action: BookingAction) => booking.allowedActions.includes(action);
@@ -130,6 +131,7 @@ function Loaded({ booking, onReload }: { booking: BookingDetail; onReload: () =>
                 ) : null}
                 {can("extend_hold") ? <MenuItem onSelect={() => setOpen("hold")}>Extend the hold</MenuItem> : null}
                 {canExport ? <MenuItem onSelect={() => runExport.mutate({ kind: "bookings", format: "pdf", params: {}, target: { ids: [id] } })}>Export as PDF</MenuItem> : null}
+                {canExport && canSeePayments && booking.installments.some((item) => item.status === "paid") ? <MenuItem onSelect={() => runExport.mutate({ kind: "receipt", format: "pdf", params: {}, target: { ids: [id] } })}>Receipt</MenuItem> : null}
                 {can("cancel") && !booking.cancellationId ? (
                   <MenuItem danger onSelect={() => setOpen("cancel")}>
                     Cancel booking

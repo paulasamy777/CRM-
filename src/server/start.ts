@@ -1,5 +1,6 @@
 import "server-only";
 import path from "node:path";
+import type { PoolClient } from "pg";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -10,9 +11,25 @@ import { serverEnv } from "./env";
 import { roles, singletons, staffUsers, templates } from "./schema";
 import { hashPassword } from "./secrets";
 
+const WAIT_SECONDS = 60;
+
+/** After a restart of the whole server the database can come up later than this app. */
+async function connect(): Promise<PoolClient> {
+  for (let second = 0; ; second++) {
+    try {
+      return await pool().connect();
+    } catch (error) {
+      const { code } = error as { code?: string };
+      // Not there yet, or there but still starting. A wrong password or name is not worth waiting for.
+      if (second >= WAIT_SECONDS || !["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "57P03"].includes(code ?? "")) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
 /** Runs once when the server starts: the tables, the default roles, settings and messages, and the first person who can sign in. */
 export async function start(): Promise<void> {
-  const client = await pool().connect();
+  const client = await connect();
   try {
     // Two servers that start together take turns.
     await client.query("select pg_advisory_lock(hashtext('tripit:start'))");

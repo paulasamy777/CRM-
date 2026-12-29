@@ -1,6 +1,6 @@
 import "server-only";
 import JSZip from "jszip";
-import { and } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import type { BulkTarget, ListParams } from "@/lib/api/list";
 import type { BookingRow } from "@/lib/api/schemas/booking";
@@ -14,20 +14,24 @@ import { REPORTS } from "@/lib/reports";
 import { formatMonth, QUOTE_STATUS, sourceLabel, tripLength } from "@/lib/requestText";
 import { bookingStatus, getStatus, paymentStatus } from "@/lib/statuses";
 import { addAudit } from "./audit";
-import { anyOf, bookingScope, codeOf, listBookings, loadBookings, targetIds, type LoadedBooking } from "./bookings";
+import { anyOf, bookingScope, codeOf, isActive, listBookings, loadBooking, loadBookings, targetIds, unpaidOf, type LoadedBooking } from "./bookings";
 import { db } from "./db";
 import { forbidden, invalid, notFound } from "./errors";
+import { familyName } from "./family-session";
 import { filesById, privateUrl, readFileBytes, saveBytes } from "./files";
-import { Pdf, toPdf } from "./pdf";
-import { getReport } from "./reports";
+import { METHODS } from "./payments";
+import { MUTED, Pdf, toPdf } from "./pdf";
+import { getReport, isSent } from "./reports";
 import { listRequests } from "./requests";
-import { bookings } from "./schema";
+import { bookings, cancellations } from "./schema";
 import { can, type Staff } from "./session";
 import type { Cell, Column, Sheet } from "./sheet";
 import { toXlsx } from "./xlsx";
 
 /** One file at a time in memory, so very long lists are refused with a clear message. */
 const MAX_ROWS = 20_000;
+/** A PDF is for reading and printing. This is about 200 pages. */
+const MAX_PDF_ROWS = 3000;
 const MAX_ZIP_BYTES = 300 * 1024 * 1024;
 const MAX_ZIP_BOOKINGS = 1000;
 const tooBig = () => new ApiError(413, "too_large", "These files are too big for one ZIP. Choose one trip or fewer bookings.");
@@ -140,6 +144,29 @@ export async function slipPdf({ row, trip, schoolName }: LoadedBooking): Promise
   return pdf.finish();
 }
 
+/** What was paid, when and how, with the face price only (PAY-01, UX-42). */
+export async function receiptPdf(booking: LoadedBooking): Promise<Uint8Array> {
+  const { row, trip, family, payments } = booking;
+  if (!payments.length) throw invalid("Nothing is paid on this booking yet.");
+  const refunded = (await db().select().from(cancellations).where(eq(cancellations.bookingId, row.id))).filter(isSent).reduce((total, item) => total + item.refund!.amount, 0);
+  const paid = payments.reduce((total, payment) => total + payment.amount, 0);
+  const left = isActive(row) ? unpaidOf(booking).reduce((total, item) => total + item.amount + item.lateFee, 0) : 0;
+  const pdf = await Pdf.start("Receipt", [codeOf(row), trip.name]);
+  pdf.heading("Booking");
+  pdf.facts([["Traveller", row.travellerName], ["Booked by", familyName(family)], ["Trip", trip.name], ["Dates", formatDateRange(trip.startDate, trip.endDate)], ["Booking", codeOf(row)], ["Status", getStatus("booking", bookingStatus(row.status, row.permission)).label]]);
+  pdf.heading("Payments");
+  const nameOf = new Map(booking.installments.map((item) => [item.id, item.label]));
+  await pdf.table(
+    [{ label: "Date", kind: "date", width: 16 }, { label: "For", kind: "text", width: 30 }, { label: "Paid with", kind: "text", width: 20 }, { label: "Amount", kind: "egp", width: 18, total: true }],
+    payments.map((payment) => [cairoDate(payment.receivedAt), nameOf.get(payment.installmentId) ?? "Payment", METHODS[payment.method], payment.amount]),
+  );
+  pdf.figures([{ label: "Paid", value: formatEgp(paid) }, ...(refunded ? [{ label: "Refunded", value: formatEgp(refunded) }] : []), { label: "Still to pay", value: formatEgp(left) }]);
+  if (row.addons.length) pdf.paragraph(`Add-ons in this price: ${row.addons.map((addon) => addon.name).join(", ")}.`, { size: 9 });
+  if (row.discount) pdf.paragraph(`Discount already taken off: ${formatEgp(row.discount)}.`, { size: 9 });
+  pdf.paragraph("Fees included.", { size: 9, color: MUTED });
+  return pdf.finish();
+}
+
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
 
 /** IDs and slips in a folder for each traveller, an ID sheet, and a list of what is inside (UX-43). */
@@ -210,6 +237,13 @@ export async function makeExport(staff: Staff, kind: string, { format, params, c
     await addAudit(db(), staff, { area: "booking", record: { id: "export", label: "IDs and permission slips" }, action: "Downloaded as ZIP", after: plural(count, "booking") });
     return offer(bytes, `tripit-ids-and-slips-${day}.zip`, TYPES.zip);
   }
+  if (kind === "receipt") {
+    need("bookings.view");
+    need("payments.view");
+    const id = target && "ids" in target ? target.ids[0] : "";
+    const booking = await loadBooking(db(), id, bookingScope(staff));
+    return offer(await receiptPdf(booking), `tripit-receipt-${codeOf(booking.row)}.pdf`, TYPES.pdf);
+  }
   const report = REPORT_KINDS.find((item) => kind === `report-${item}`);
   let sheet: Sheet;
   if (kind === "bookings") {
@@ -222,5 +256,6 @@ export async function makeExport(staff: Staff, kind: string, { format, params, c
     need("reports.view");
     sheet = await reportSheet(staff, report, params);
   } else throw notFound("this export");
+  if (format === "pdf" && sheet.rows.length > MAX_PDF_ROWS) throw invalid("This list is too long for a PDF. Use Excel, or choose some dates or a trip first.");
   return offer(format === "pdf" ? await toPdf(sheet) : await toXlsx(sheet), `tripit-${kind}-${day}.${format}`, TYPES[format]);
 }

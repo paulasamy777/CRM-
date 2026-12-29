@@ -77,9 +77,10 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
-      NEXT_PUBLIC_USE_MOCK: mixed
+      NEXT_PUBLIC_USE_MOCK: "false"
       DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
       DEMO_PASSWORD: a-demo-password
+      FILE_SECRET: only-for-this-check-0123456789abcdef
     steps:
       - uses: actions/checkout@v5
         with:
@@ -101,8 +102,24 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t tripit-crm .
-      - name: The image starts and answers
+      - name: The image starts, signs in, and keeps files
         run: |
-          docker run -d --name crm -p 3000:3000 tripit-crm
-          curl --retry 10 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://localhost:3000/
+          docker network create net
+          docker run -d --name db --network net -e POSTGRES_PASSWORD=test postgres:16-alpine
+          docker run -d --name crm --network net -p 3000:3000 \
+            -e DATABASE_URL=postgres://postgres:test@db:5432/postgres \
+            -e DEMO_PASSWORD=a-demo-password -e FILE_SECRET=only-for-this-check-0123456789abcdef \
+            tripit-crm
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS -o /dev/null http://localhost:3000/api/v1/trips
           curl -fsS -o /dev/null http://localhost:3000/images/tripit-logo.png
+          curl -fsS -D headers -o /dev/null -H 'Content-Type: application/json' \
+            -d '{"email":"admin@example.com","password":"a-demo-password"}' http://localhost:3000/api/admin/auth/login
+          cookies=$(grep -i '^set-cookie:' headers | sed 's/^[^ ]* //; s/;.*//' | tr -d '\r' | paste -sd ';')
+          for file in 'bookings?format=pdf' 'bookings?format=xlsx' 'documents?format=zip&trip=trp-fayoum-desert-escape'; do
+            url=$(curl -fsS -H "Cookie: $cookies" "http://localhost:3000/api/admin/exports/$file" | jq -r .url)
+            curl -fsS -o out "http://localhost:3000$url"
+            file out
+            test "$(stat -c %s out)" -gt 5000
+          done
+      - if: failure()
+        run: docker logs crm
