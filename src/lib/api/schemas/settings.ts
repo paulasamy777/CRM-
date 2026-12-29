@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { piastres } from "./common";
+import { termsSchema } from "./trip";
 
 export const settingsSchema = z.object({
   version: z.number().int(),
@@ -20,8 +21,12 @@ export const settingsSchema = z.object({
   }),
   /** ID photos are deleted this many days after the trip ends. */
   retentionDays: z.number().int(),
+  /** What a school can add to a trip in Plan a Trip. The price is for one student. */
+  planExtras: z.array(z.object({ id: z.string(), name: z.string(), price: piastres })),
 });
 export type Settings = z.infer<typeof settingsSchema>;
+export const agencyTermsSchema = z.object({ terms: termsSchema.nullable(), url: z.string().nullable() });
+export type AgencyTerms = z.infer<typeof agencyTermsSchema>;
 export type SettingsPatch = Partial<Omit<Settings, "version">>;
 
 export const templateSchema = z.object({

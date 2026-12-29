@@ -28,6 +28,6 @@ describe.skipIf(!url)("every call checks who is asking (RBAC-01)", () => {
   it("refuses every change without the CSRF token, also with a good session (ENG-01)", async () => {
     await signInAs(MANAGER);
     const cookie = Object.entries(currentCookies()).map(([name, value]) => `${name}=${value}`).join("; ");
-    for (const item of admin.filter(({ name, method }) => method !== "GET" && !/\/auth\/(login|set-password)/.test(name))) expect([item.name, (await call(item, { cookie })).status]).toEqual([item.name, 403]);
+    for (const item of admin.filter(({ name, method }) => method !== "GET" && !/\/auth\/(login|forgot-password|set-password)/.test(name))) expect([item.name, (await call(item, { cookie })).status]).toEqual([item.name, 403]);
   });
 });

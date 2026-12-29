@@ -1,6 +1,7 @@
 /** Every path in the app. Never write one by hand in a component. */
 export const routes = {
   signIn: "/sign-in",
+  forgotPassword: "/forgot-password",
   noAccess: "/no-access",
   today: "/today",
   requests: "/requests",

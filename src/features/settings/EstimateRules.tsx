@@ -13,6 +13,7 @@ import type { Adjustments, EstimateRule, Estimates } from "@/lib/api/schemas/set
 import { estimateFor, overlap, ruleFor } from "@/lib/estimate";
 import { formatAmount, formatEgp } from "@/lib/money";
 import { queryKeys } from "@/lib/query/keys";
+import { PlanExtras } from "./PlanExtras";
 import { RuleDialog } from "./RuleDialog";
 import { describeLength, describeMonths, describeSize, MONTHS } from "./rules";
 
@@ -106,6 +107,7 @@ function Loaded({ estimates, reload }: { estimates: Estimates; reload: () => voi
         </Card>
         <p className="mt-2 text-sm text-muted">Click a price to change it. Enter saves, Esc cancels. Trips without a rule show as Priced on request.</p>
       </section>
+      <PlanExtras />
       <AdjustmentsForm key={estimates.version} estimates={estimates} draft={draft} setDraft={setDraft} reload={reload} />
       <TryIt rules={rules} adjustments={draft} />
       {open ? <RuleDialog rule={open === "new" ? null : open} rules={active} onClose={() => setOpen(null)} onSaved={put} /> : null}

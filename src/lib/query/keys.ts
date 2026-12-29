@@ -50,6 +50,7 @@ export const queryKeys = {
   board: (kind: string, tripId: string) => ["board", kind, tripId] as const,
   settings: {
     main: ["settings"] as const,
+    terms: ["settings-terms"] as const,
     templates: ["settings-templates"] as const,
     estimates: ["settings-estimates"] as const,
   },

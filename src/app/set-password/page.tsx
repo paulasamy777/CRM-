@@ -4,7 +4,7 @@ import { SetPasswordForm } from "@/features/auth/SetPasswordForm";
 
 export const metadata: Metadata = { title: "Set your password" };
 
-/** Opened from the link in an invitation email. */
+/** Opened from the link in an invitation, or in the email for a forgotten password. */
 export default function SetPasswordPage() {
   return (
     <main className="flex min-h-dvh items-start justify-center px-4 py-12 sm:items-center">

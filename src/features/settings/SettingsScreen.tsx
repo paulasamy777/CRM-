@@ -5,6 +5,7 @@ import { ErrorState, Loading, Skeleton } from "@/components/feedback";
 import { SettingForm, SettingGroup, SettingRow, SettingsPage, SettingSwitch } from "@/components/settings";
 import { Input, NumberInput, Textarea } from "@/components/ui";
 import type { Settings } from "@/lib/api/schemas/settings";
+import { AgencyTerms } from "./AgencyTerms";
 import { EstimateRules } from "./EstimateRules";
 import { Templates } from "./Templates";
 import { describeDays, parseDays, type SettingsSection } from "./sections";
@@ -26,7 +27,14 @@ export function SettingsScreen({ section }: { section: SettingsSection }) {
     case "payments":
       return <WithSettings>{(props) => <Payments {...props} />}</WithSettings>;
     case "documents":
-      return <WithSettings>{(props) => <Documents {...props} />}</WithSettings>;
+      return (
+        <SettingsPage>
+          <WithSettings>{(props) => <Documents {...props} />}</WithSettings>
+          <div className="max-w-3xl">
+            <AgencyTerms />
+          </div>
+        </SettingsPage>
+      );
     case "messages":
       return (
         <SettingsPage>

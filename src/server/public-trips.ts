@@ -1,18 +1,18 @@
 import "server-only";
 import { and, desc, eq, or, type SQL } from "drizzle-orm";
 import type { SiteContent } from "@/lib/api/schemas/content";
-import type { Photo } from "@/lib/api/schemas/trip";
+import type { Photo, Terms } from "@/lib/api/schemas/trip";
 import { addDays, cairoDate } from "@/lib/dates";
 import { planAmounts } from "@/lib/plan";
 import { getContent } from "./content";
 import { db } from "./db";
 import { notFound } from "./errors";
-import { absoluteUrl } from "./files";
+import { absoluteUrl, filesById, privateUrl } from "./files";
 import { takeOff } from "./quote";
 import { clearTries, countTry } from "./rate-limit";
 import { schools, trips, tripUpdates } from "./schema";
 import { ApiError } from "@/lib/api/errors";
-import { loadTrips, type LoadedTrip } from "./trips";
+import { agencyTerms, loadTrips, type LoadedTrip } from "./trips";
 
 /** "Closing soon" starts this many days before booking closes (WEB-36). */
 const CLOSING_SOON_DAYS = 7;
@@ -76,6 +76,17 @@ export async function listPublicTrips(code: string | null) {
   return list.filter((trip) => trip.basics.endDate >= cairoDate()).map(toSummary);
 }
 
+const termsLink = (slug: string, kind: "agency" | "school", terms: Terms | null) => terms && { version: terms.version, url: absoluteUrl(`/api/v1/trips/${slug}/terms/${kind}`) };
+
+/** A family reads them before it signs, so there is no sign-in. The file itself stays behind a short link. */
+export async function publicTerms(slug: string, kind: string): Promise<Response> {
+  const [trip] = await loadTrips(db(), published(eq(trips.slug, slug)));
+  const stored = kind === "agency" ? await agencyTerms(db()) : kind === "school" ? trip?.row.documents.schoolTerms : null;
+  const file = trip && stored && (await filesById(db(), [stored.fileId])).get(stored.fileId);
+  if (!file) throw notFound("these terms");
+  return new Response(null, { status: 302, headers: { Location: absoluteUrl(privateUrl(file)), "Cache-Control": "no-store" } });
+}
+
 /** The shape of `Trip` in the website repository. No card fee and nothing about other families. */
 export async function getPublicTrip(slug: string) {
   const [trip] = await loadTrips(db(), published(eq(trips.slug, slug)));
@@ -100,6 +111,8 @@ export async function getPublicTrip(slug: string) {
     importantInfo: itinerary.importantInfo,
     updates: updates.map(({ id, postedAt, title, body }) => ({ id, postedAt: postedAt.toISOString(), title, body })),
     requireGuardian: documents.requireGuardian,
+    /** The PDFs behind the permission slip. The addresses always open the newest version. */
+    terms: { agency: termsLink(slug, "agency", documents.agencyTerms), school: termsLink(slug, "school", documents.schoolTerms) },
     documents: { required: documents.required, deadline: documents.deadline },
     roomWithFriend: { enabled: room.enabled, opensAt: room.opensAt, closesAt: room.closesAt, peerLimit: room.peerLimit, closedByAdmin: room.closedByStaff },
   };

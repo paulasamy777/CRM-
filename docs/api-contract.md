@@ -273,6 +273,9 @@ Base path `/api/v1`, for the public website only (CORS). The family sends `Autho
 - **Paymob refund with no answer** is never sent a second time by itself. Staff see it and decide.
 - **School code**: a trip keeps its own code. Changing the code of a school does not change trips that already exist.
 - **Coordinators** are the emails on the page of a school. The person needs a website account with that email, confirmed. They see who goes and what is missing, never an ID number or health.
+- **Extras of Plan a Trip** are in Settings, Estimate rules. A request keeps the names of the extras it asked for.
+- **Terms**: the PDFs are at `GET /trips/{slug}/terms/{agency or school}` for families, and in Settings, Documents for the TripIt ones.
+- **Forgotten staff password**: `POST /auth/forgot-password` gives the same answer for every address. The link works once, for an hour.
 - **Photo consent** is off until the family turns it on in My trips.
 - **Refunds by hand**: money paid by InstaPay or cash is refunded outside the system and only recorded here.
 - **New price or plan**: it counts for new bookings only. The difference goes to the last fixed installment.
