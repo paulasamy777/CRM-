@@ -1,4 +1,7 @@
 /// <reference types="vite/client" />
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, vi } from "vitest";
 import { httpApi as api } from "@/lib/api/http";
 import { pool } from "@/server/db";
@@ -55,21 +58,27 @@ export const currentCookies = () => ({ ...jar });
 
 export const failsWith = (status: number, message?: string) => expect.objectContaining({ status, ...(message ? { message } : {}) });
 
-/** A new database with the demo people before each test, and the Admin signed in. */
-export function useRealApi() {
+/** Points the client of the CRM at the real routes for this test file. */
+export function connect() {
   beforeAll(() => {
     vi.stubEnv("DATABASE_URL", url);
     vi.stubEnv("DEMO_PASSWORD", PASSWORD);
+    vi.stubEnv("UPLOADS_DIR", mkdtempSync(path.join(tmpdir(), "tripit-")));
     vi.stubGlobal("fetch", send);
     vi.stubGlobal("document", { get cookie() { return cookies(); } });
-  });
-  beforeEach(async () => {
-    await pool().query("drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public");
-    await start();
-    await signInAs(ADMIN);
   });
   afterAll(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+}
+
+/** A new database with the demo data before each test, and the Admin signed in. */
+export function useRealApi() {
+  connect();
+  beforeEach(async () => {
+    await pool().query("drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public");
+    await start();
+    await signInAs(ADMIN);
   });
 }

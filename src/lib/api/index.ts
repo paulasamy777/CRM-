@@ -7,6 +7,10 @@ const mixedApi: AdminApi = {
   ...mockApi,
   // The counts come from requests and documents, which are still mock data.
   session: { ...httpApi.session, navCounts: mockApi.session.navCounts },
+  trips: httpApi.trips,
+  directory: { ...mockApi.directory, schools: httpApi.directory.schools, school: httpApi.directory.school, createSchool: httpApi.directory.createSchool, saveSchool: httpApi.directory.saveSchool },
+  content: httpApi.content,
+  settings: httpApi.settings,
   team: httpApi.team,
   roles: httpApi.roles,
   audit: httpApi.audit,

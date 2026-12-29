@@ -32,17 +32,23 @@ function failure(error: unknown): Response {
   return Response.json({ error: { code: "server_error", message: "The server had a problem. Please try again.", fields: {} } }, { status: 500 });
 }
 
-/** A call that works without a session, such as sign-in. Another site cannot send it. */
-export function openRoute<P = object>(work: (call: Call<P>) => Promise<unknown>): Handler<P> {
+/** A call that anyone may make from anywhere. */
+export function publicRoute<P = object>(work: (call: Call<P>) => Promise<unknown>): Handler<P> {
   return async (request, { params }) => {
     try {
-      if (request.headers.get("sec-fetch-site") === "cross-site") throw forbidden();
       return answer(await work({ request, params: await params }));
     } catch (error) {
       return failure(error);
     }
   };
 }
+
+/** A staff call that works without a session, such as sign-in. Another site cannot send it. */
+export const openRoute = <P = object>(work: (call: Call<P>) => Promise<unknown>): Handler<P> =>
+  publicRoute<P>(async (call) => {
+    if (call.request.headers.get("sec-fetch-site") === "cross-site") throw forbidden();
+    return work(call);
+  });
 
 /** Every other staff call: a session, the CSRF token on writes, and the permission (RBAC-01). */
 export function staffRoute<P = object>(permission: PermissionKey | null, work: (call: Call<P> & { staff: Staff }) => Promise<unknown>): Handler<P> {

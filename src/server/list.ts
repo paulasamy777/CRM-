@@ -1,7 +1,7 @@
 import "server-only";
 import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { z } from "zod";
-import { PAGE_SIZE } from "@/lib/api/list";
+import { PAGE_SIZE, type ListParams } from "@/lib/api/list";
 import { invalid } from "./errors";
 
 const count = z.coerce.number().int().positive();
@@ -20,6 +20,14 @@ export function readList(request: Request) {
   const parsed = schema.safeParse(Object.fromEntries(Object.keys(schema.shape).flatMap((key) => (search.get(key) ? [[key, search.get(key)]] : []))));
   if (!parsed.success) throw invalid("These filters do not work. Clear them and try again.");
   return { ...parsed.data, values: (name: string) => search.getAll(name) };
+}
+
+/** The same query as the `ListParams` it was made from. Every parameter that is not a shared one is a filter. */
+export function toListParams(request: Request): ListParams {
+  const search = new URL(request.url).searchParams;
+  const { values, ...params } = readList(request);
+  const names = [...new Set(search.keys())].filter((name) => !(name in schema.shape) && name !== "view");
+  return { ...params, view: search.get("view") ?? undefined, filters: Object.fromEntries(names.map((name) => [name, values(name)])) };
 }
 
 /** Finds part of a text and ignores spaces and dashes, as the search box does everywhere. */
