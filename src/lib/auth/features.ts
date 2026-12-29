@@ -69,3 +69,7 @@ export function togglePermission(permissions: readonly PermissionKey[], key: Per
   const gone = new Set([key, ...toggles.filter((toggle) => toggle.needs === key).map((toggle) => toggle.key)]);
   return permissions.filter((item) => !gone.has(item));
 }
+
+const NAMES = new Map<string, string>(FEATURES.flatMap(({ features }) => features.flatMap(({ label, toggles: keys }) => keys.map((toggle) => [toggle.key, `${label}: ${toggle.label.toLowerCase()}`] as const))));
+/** For the audit log, such as "Payments: record, Reports: see". */
+export const describePermissions = (keys: readonly string[]) => keys.map((key) => NAMES.get(key) ?? key).join(", ") || null;

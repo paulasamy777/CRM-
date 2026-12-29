@@ -7,6 +7,8 @@ const mixedApi: AdminApi = {
   ...mockApi,
   // The counts come from requests and documents, which are still mock data.
   session: { ...httpApi.session, navCounts: mockApi.session.navCounts },
+  roles: httpApi.roles,
+  audit: httpApi.audit,
 };
 
 /** The only way the app reads or writes data. Screens cannot tell which adapter is running. */
