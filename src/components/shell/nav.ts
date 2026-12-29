@@ -8,6 +8,7 @@ import {
   Inbox,
   KeyRound,
   Route,
+  ScanLine,
   School,
   ScrollText,
   Settings,
@@ -63,6 +64,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { label: "Bookings", href: routes.bookings, icon: Ticket, permission: "bookings.view", shortcut: "B" },
       { label: "Buses", href: routes.buses, icon: BusFront, permission: "logistics.view" },
       { label: "Rooms", href: routes.rooms, icon: BedDouble, permission: "logistics.view" },
+      { label: "Trip day", href: routes.field, icon: ScanLine, permission: "field.use" },
     ],
   },
   {

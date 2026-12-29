@@ -18,6 +18,7 @@ export const routes = {
   booking: (id: string) => `/bookings/${id}`,
   rooms: "/rooms",
   buses: "/buses",
+  field: "/field",
   schools: "/schools",
   school: (id: string) => `/schools/${id}`,
   families: "/families",

@@ -18,7 +18,7 @@ const SUBTLE = color("A6A499");
 
 /** The font has every letter in one piece. In fonts that build letters from parts, pdf-lib puts the dots in the wrong place. */
 const ARABIC = /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/;
-const read = (file: string) => readFile(path.join(process.cwd(), file));
+const readFont = (name: string) => readFile(path.join(process.cwd(), "assets/fonts", name));
 
 interface TextOptions {
   size?: number;
@@ -58,7 +58,7 @@ export class Pdf {
     file.registerFontkit(fontkit);
     file.setTitle(title);
     file.setCreator("TripIt");
-    const [latin, latinBold, arabic, arabicBold, logo] = await Promise.all(["assets/fonts/Geist-Regular.ttf", "assets/fonts/Geist-SemiBold.ttf", "assets/fonts/Cairo-Regular.ttf", "assets/fonts/Cairo-SemiBold.ttf", "public/images/tripit-logo.png"].map(read));
+    const [latin, latinBold, arabic, arabicBold, logo] = await Promise.all([...["Geist-Regular.ttf", "Geist-SemiBold.ttf", "Cairo-Regular.ttf", "Cairo-SemiBold.ttf"].map(readFont), readFile(path.join(process.cwd(), "public/images/tripit-logo.png"))]);
     const fonts = { latin: await file.embedFont(latin, { subset: true }), latinBold: await file.embedFont(latinBold, { subset: true }), arabic: await file.embedFont(arabic, { subset: true }), arabicBold: await file.embedFont(arabicBold, { subset: true }) };
     const pdf = new Pdf(file, fonts, await file.embedPng(logo), title, notes.filter(Boolean).join(" · "), landscape ? [842, 595] : [595, 842]);
     pdf.addPage();

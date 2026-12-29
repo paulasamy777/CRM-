@@ -25,7 +25,7 @@ function withCors(request: NextRequest) {
   response.headers.set("Vary", "Origin");
   if (request.headers.get("origin") !== website) return response;
   response.headers.set("Access-Control-Allow-Origin", website);
-  response.headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH");
+  response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH");
   response.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key");
   response.headers.set("Access-Control-Expose-Headers", "Retry-After");
   response.headers.set("Access-Control-Max-Age", "600");

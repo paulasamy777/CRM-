@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { Menu, MenuItem, MenuLabel, toast } from "@/components/ui";
+import { forgetField } from "@/lib/field/store";
 import { api, getErrorMessage } from "@/lib/api";
 import { loadPage } from "@/lib/auth/next";
 import { useSession } from "@/lib/auth/SessionProvider";
@@ -14,8 +15,9 @@ export function UserMenu() {
   const queryClient = useQueryClient();
   const signOut = useMutation({
     mutationFn: () => api.session.signOut(),
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.clear();
+      await forgetField();
       loadPage(routes.signIn);
     },
     // Say it, so nobody walks away from a shared computer that is still signed in.
