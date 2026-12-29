@@ -24,4 +24,6 @@ export const website = {
   post: <T = any>(path: string, body?: unknown, options?: Options) => call<T>("POST", path, { ...options, body }),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   patch: <T = any>(path: string, body?: unknown, options?: Options) => call<T>("PATCH", path, { ...options, body }),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  put: <T = any>(path: string, body?: unknown, options?: Options) => call<T>("PUT", path, { ...options, body }),
 };

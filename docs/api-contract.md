@@ -217,6 +217,22 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 | POST | `/refunds` | `cancellationDetailSchema` | Idempotency-Key. |
 | GET | `/search` | `searchSchema` | List or date query. |
 
+### Trip-day app (SRS 6.4)
+
+Needs `field.use`. A role with the scope "assigned" gets a 404 for trips of other managers.
+
+| Method | Path | Answer | Notes |
+| --- | --- | --- | --- |
+| GET | `/field/trips` | `fieldTripSchema[]` | Published trips that are on, come next, or ended up to 3 days ago. |
+| GET | `/field/trips/{id}/roster` | `rosterSchema` | Everything for a day without signal, with the latest scan of everyone at every stop. |
+| POST | `/field/trips/{id}/scans` | `scanResultSchema` | A batch of up to 1000. Each scan has an id made on the phone. `present: false` takes someone off again. |
+| GET | `/field/trips/{id}/sheet` | PDF | The trip sheet itself, not a link, so the phone can keep it. |
+| GET, POST | `/field/trips/{id}/arrivals` | `arrivalSchema[]` | One WhatsApp for each family. The id is made on the phone, so a retry sends nothing twice. |
+| GET, POST | `/field/trips/{id}/album` | `albumPhotoSchema[]` | A form with `id`, `file`, `blurred` (a copy under 8 KB) and `bookingIds` of everyone who can be recognised. |
+| PATCH, DELETE | `/field/trips/{id}/album/{photoId}` | `albumPhotoSchema[]` |  |
+
+The website reads `GET /me/trips/{id}/moments` (`updates`, `photos`, `photoConsent`) and saves `PUT /me/trips/{id}/photo-consent`. A photo with `consent: false` is the small copy, never the real one.
+
 ## To agree with the owner and the backend
 
 - **Estimate rules**: the CRM follows the approved screen: one base price for a destination, length and group size, plus percentages. The website still calculates a price per student per day in group bands. Pick one model before going live. If two rules in use cover a trip, the CRM takes the one with a group size over "Any size".

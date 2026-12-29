@@ -6,7 +6,7 @@ import { now } from "./db/clock";
 import { respond } from "./runtime";
 
 /** A one-page PDF with a few lines of text, enough to see the download work. */
-function samplePdf(lines: string[]): string {
+export function samplePdf(lines: string[]): string {
   const safe = lines.map((line) => line.replace(/[^\x20-\x7e]/g, "-").replace(/([\\()])/g, "\\$1"));
   const text = `BT /F1 14 Tf 56 780 Td 22 TL ${safe.map((line) => `(${line}) Tj T*`).join(" ")} ET`;
   const objects = [

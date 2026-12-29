@@ -169,6 +169,8 @@ export const tripUpdates = pgTable(
     kind: text("kind").$type<"arrived" | "leaving" | "custom">().notNull(),
     title: text("title").notNull(),
     body: text("body").notNull(),
+    /** Also in the Updates of the trip page (WEB-37). The families of the trip see all of them in My trips. */
+    isPublic: boolean("is_public").notNull().default(false),
     by: text("by").notNull(),
     postedAt: moment("posted_at").notNull().defaultNow(),
   },
@@ -274,6 +276,8 @@ export const bookings = pgTable(
     signToken: text("sign_token"),
     /** The booking they want to share a room with. It is a match when the other one picked them too. */
     roomPick: text("room_pick"),
+    /** Other families may see this traveller in the photos of the trip. Off until their own family says so (WEB-75). */
+    photoConsent: boolean("photo_consent").notNull().default(false),
   },
   (table) => [
     index("bookings_trip").on(table.tripId),
@@ -464,9 +468,35 @@ export const requests = pgTable("requests", {
 export const doneTasks = pgTable("done_tasks", { id: text("id").primaryKey(), title: text("title").notNull(), by: text("by").notNull(), at: moment("at").notNull().defaultNow() });
 
 /** Boarding scans. The phone makes the id, so a scan that is sent twice counts once (OFF-11). */
-export const scans = pgTable("scans", { id: text("id").primaryKey(), tripId: text("trip_id").notNull().references(() => trips.id), bookingId: text("booking_id").notNull().references(() => bookings.id), stop: text("stop").notNull(), scannedAt: moment("scanned_at").notNull(), by: text("by").notNull() }, (table) => [index("scans_trip").on(table.tripId)]);
+/** One row for each scan or tap. The phone makes the id, so a batch that is sent twice counts once. The latest row of a stop wins (OFF-11). */
+export const scans = pgTable(
+  "scans",
+  {
+    id: text("id").primaryKey(),
+    tripId: text("trip_id").notNull().references(() => trips.id),
+    bookingId: text("booking_id").notNull().references(() => bookings.id),
+    stop: text("stop").notNull(),
+    /** false when someone was marked by mistake. */
+    present: boolean("present").notNull().default(true),
+    scannedAt: moment("scanned_at").notNull(),
+    by: text("by").notNull(),
+  },
+  (table) => [index("scans_trip").on(table.tripId)],
+);
 
-export const albumPhotos = pgTable("album_photos", { id: text("id").primaryKey(), tripId: text("trip_id").notNull().references(() => trips.id), fileId: text("file_id").notNull().references(() => files.id), bookingIds: jsonb("booking_ids").$type<string[]>().notNull().default([]), createdAt: moment("created_at").notNull().defaultNow() }, (table) => [index("album_photos_trip").on(table.tripId)]);
+/** `bookingIds` are the travellers that can be recognised. Everyone who may not see the photo gets `blurredFileId` (OFF-05). */
+export const albumPhotos = pgTable(
+  "album_photos",
+  {
+    id: text("id").primaryKey(),
+    tripId: text("trip_id").notNull().references(() => trips.id),
+    fileId: text("file_id").notNull().references(() => files.id),
+    blurredFileId: text("blurred_file_id").notNull().references(() => files.id),
+    bookingIds: jsonb("booking_ids").$type<string[]>().notNull().default([]),
+    createdAt: moment("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("album_photos_trip").on(table.tripId)],
+);
 
 /** The answer to a call that must not act twice, by its Idempotency-Key. */
 export const idempotencyKeys = pgTable("idempotency_keys", { key: text("key").primaryKey(), answer: jsonb("answer"), createdAt: moment("created_at").notNull().defaultNow() });
