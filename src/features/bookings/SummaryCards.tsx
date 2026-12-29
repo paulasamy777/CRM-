@@ -68,7 +68,7 @@ export function TripDayCard({ booking }: { booking: BookingDetail }) {
           { label: "Room", value: [booking.roomName ?? "Not assigned yet", friend].filter(Boolean).join("\n") },
           { label: "Bus and seat", value: booking.busSeat ?? "Not assigned yet" },
           { label: "Extras", value: booking.addons.length ? booking.addons.map((addon) => `${addon.name}, ${formatEgp(addon.price)}`).join("\n") : "None" },
-          { label: "Boarding code", value: booking.boardingCode ? <span className="font-mono">{booking.boardingCode}</span> : "After the first payment" },
+          { label: "Boarding code", value: booking.boardingCode ? <span className="font-mono">{booking.boardingCode}</span> : booking.status === "held" ? "After the first payment" : "None" },
         ]}
       />
     </Card>
