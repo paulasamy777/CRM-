@@ -44,6 +44,7 @@ export async function addDemoData(tx: Tx, password: string) {
     destination: basics.destination,
     startDate: basics.startDate,
     endDate: basics.endDate,
+    departureTime: basics.departureTime,
     description: basics.description,
     photos: basics.photos.map(photo),
     managerId: basics.manager?.id ?? null,

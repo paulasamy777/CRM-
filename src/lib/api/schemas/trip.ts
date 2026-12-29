@@ -78,6 +78,8 @@ export const basicsSchema = z.object({
   destination: z.string(),
   startDate: isoDate,
   endDate: isoDate,
+  /** "07:00" in Cairo. It is on the boarding pass. null until it is known. */
+  departureTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(),
   description: z.string(),
   photos: z.array(photoSchema),
   manager: personRef.nullable(),

@@ -133,6 +133,8 @@ export const trips = pgTable(
     destination: text("destination").notNull(),
     startDate: date("start_date").notNull(),
     endDate: date("end_date").notNull(),
+    /** "07:00" in Cairo, for the boarding pass. */
+    departureTime: text("departure_time"),
     description: text("description").notNull().default(""),
     photos: jsonb("photos").$type<StoredPhoto[]>().notNull().default([]),
     managerId: text("manager_id").references(() => staffUsers.id),

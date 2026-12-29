@@ -80,6 +80,7 @@ function buildTrip(seed: Seed, index: number): TripRecord {
       destination: seed.destination,
       startDate: day(seed.start),
       endDate: day(seed.start + seed.nights),
+      departureTime: "07:00",
       description: seed.description,
       photos: [
         { id: `${id}-photo-1`, url: `/images/mock/${seed.photo}.webp`, alt: seed.alt },

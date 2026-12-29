@@ -1,0 +1,1 @@
+ALTER TABLE "trips" ADD COLUMN "departure_time" text;
