@@ -28,6 +28,12 @@ export const queryKeys = {
     options: ["bookings", "options"] as const,
     detail: (id: string) => ["bookings", "detail", id] as const,
   },
+  documents: {
+    all: ["documents"] as const,
+    list: (params: ListParams) => ["documents", "list", params] as const,
+    detail: (id: string) => ["documents", "detail", id] as const,
+    queue: ["documents", "queue"] as const,
+  },
   payments: {
     all: ["payments"] as const,
   },

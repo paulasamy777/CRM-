@@ -11,6 +11,7 @@ import { api, getErrorMessage } from "@/lib/api";
 import type { SearchHit } from "@/lib/api/schemas/search";
 import { useSession } from "@/lib/auth/SessionProvider";
 import { cn } from "@/lib/cn";
+import { isBusy } from "@/lib/keys";
 import { leave } from "@/lib/leave";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
@@ -27,11 +28,6 @@ function Key({ children }: { children: ReactNode }) {
     </kbd>
   );
 }
-
-/** True while the person types, or while something else is open on top of the page. */
-const isBusy = (target: EventTarget | null) =>
-  (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) ||
-  document.querySelector("[role=dialog], [role=alertdialog], [role=menu]") !== null;
 
 /** Holds the menu and its keyboard shortcuts (DSH-05). */
 export function CommandMenuProvider({ children }: { children: ReactNode }) {

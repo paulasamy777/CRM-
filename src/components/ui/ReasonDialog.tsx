@@ -82,7 +82,7 @@ export function ReasonDialog({
           {suggestions ? (
             <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Common reasons">
               {suggestions.map((text) => (
-                <Button key={text} size="sm" onClick={() => setReason(text)}>
+                <Button key={text} size="sm" className="h-auto min-h-9 max-w-full py-1.5 text-left font-normal whitespace-normal" onClick={() => setReason(text)}>
                   {text}
                 </Button>
               ))}
