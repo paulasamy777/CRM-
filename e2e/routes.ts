@@ -9,6 +9,8 @@ export const ROUTES: string[] = [
   "/payments",
   "/trips",
   "/bookings",
+  "/bookings/bkg-10452",
+  "/bookings/bkg-10462",
   "/buses",
   "/rooms",
   "/schools",

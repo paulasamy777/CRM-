@@ -3,6 +3,7 @@ import { bookingsMock } from "./bookings";
 import { exportsMock } from "./exports";
 import { overviewMock } from "./overview";
 import { remindersMock } from "./reminders";
+import { paymentsMock } from "./payments";
 import { requestsMock } from "./requests";
 import { savedViewsMock } from "./saved-views";
 import { searchMock } from "./search";
@@ -15,6 +16,7 @@ export const mockApi: AdminApi = {
   bookings: bookingsMock,
   overview: overviewMock,
   requests: requestsMock,
+  payments: paymentsMock,
   reminders: remindersMock,
   savedViews: savedViewsMock,
   search: searchMock,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { pageOf, type BulkTarget } from "../list";
-import { isoDate, isoDateTime, personRef, piastres } from "./common";
+import { historySchema, isoDate, isoDateTime, personRef, piastres } from "./common";
 
 export const bookingStatusSchema = z.enum(["held", "confirmed", "cancelled", "expired"]);
 export type BookingStatus = z.infer<typeof bookingStatusSchema>;
@@ -71,4 +71,105 @@ export interface BulkStatusInput {
   target: BulkTarget;
   status: BookingStatus;
   reason: string;
+}
+
+export const installmentSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  /** Face amount, without the late fee. */
+  amount: piastres,
+  lateFee: piastres,
+  waived: z.object({ amount: piastres, reason: z.string(), by: z.string(), at: isoDateTime }).nullable(),
+  dueDate: isoDate,
+  status: z.enum(["upcoming", "due", "overdue", "paid"]),
+  payment: z
+    .object({
+      method: paymentMethodSchema,
+      amount: piastres,
+      receivedAt: isoDateTime,
+      /** null when Paymob confirmed it. */
+      recordedBy: z.string().nullable(),
+      note: z.string().nullable(),
+      /** The server leaves it out for people without finance.view (design 10.2). */
+      cardFee: piastres.optional(),
+    })
+    .nullable(),
+});
+export type Installment = z.infer<typeof installmentSchema>;
+
+/** What this person may do with this booking now. The server decides, the screen only shows it (design 5.3). */
+export const bookingActionSchema = z.enum(["edit", "note", "record_payment", "waive_late_fee", "extend_hold", "remind_payment", "remind_document", "cancel"]);
+export type BookingAction = z.infer<typeof bookingActionSchema>;
+
+const contactSchema = z.object({ name: z.string(), phone: z.string() });
+
+export const bookingDetailSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  version: z.number().int(),
+  status: bookingStatusSchema,
+  permission: permissionStatusSchema,
+  createdAt: isoDateTime,
+  holdExpiresAt: isoDateTime.nullable(),
+  trip: z.object({ id: z.string(), name: z.string(), startDate: isoDate, endDate: isoDate, schoolName: z.string().nullable() }),
+  traveller: z.object({
+    name: z.string(),
+    dateOfBirth: isoDate,
+    gender: genderSchema,
+    nationality: z.string(),
+    idNumber: z.string(),
+    email: z.string(),
+    grade: z.string().nullable(),
+  }),
+  booker: contactSchema.extend({ familyId: z.string(), email: z.string() }),
+  guardian: contactSchema.nullable(),
+  emergency: contactSchema,
+  health: z.object({ dietary: z.string(), medical: z.string(), requests: z.string() }),
+  installments: z.array(installmentSchema),
+  money: z.object({ total: piastres, discount: piastres, paid: piastres, outstanding: piastres, lateFees: piastres }),
+  addons: z.array(z.object({ id: z.string(), name: z.string(), price: piastres })),
+  document: z.object({
+    id: z.string(),
+    status: documentStatusSchema,
+    type: z.enum(["national_id", "passport"]),
+    submittedAt: isoDateTime.nullable(),
+    deadline: isoDateTime.nullable(),
+    rejectionReason: z.string().nullable(),
+  }),
+  slip: z.object({
+    signedBy: z.string().nullable(),
+    signedAt: isoDateTime.nullable(),
+    termsVersion: z.string().nullable(),
+    /** Only while the guardian has not signed. Copied exactly as it comes (design 10.1). */
+    guardianLink: z.string().nullable(),
+  }),
+  room: roomPickSchema,
+  roomName: z.string().nullable(),
+  busSeat: z.string().nullable(),
+  boardingCode: z.string().nullable(),
+  /** The open request to cancel, if the family sent one. */
+  cancellationId: z.string().nullable(),
+  notes: z.array(z.object({ id: z.string(), at: isoDateTime, by: z.string(), text: z.string() })),
+  messages: z.array(z.object({ id: z.string(), at: isoDateTime, name: z.string(), channel: z.enum(["whatsapp", "email"]), status: z.enum(["sent", "failed"]) })),
+  history: z.array(historySchema),
+  allowedActions: z.array(bookingActionSchema),
+});
+export type BookingDetail = z.infer<typeof bookingDetailSchema>;
+
+/** One group of facts at a time, always with the version it started from and a reason. */
+export interface BookingEdit {
+  version: number;
+  reason: string;
+  traveller?: Partial<BookingDetail["traveller"]>;
+  emergency?: BookingDetail["emergency"];
+  guardian?: BookingDetail["guardian"];
+  health?: Partial<BookingDetail["health"]>;
+}
+
+export interface PaymentInput {
+  installmentId: string;
+  method: Exclude<PaymentMethod, "card">;
+  amount: number;
+  receivedOn: string;
+  note: string;
 }
