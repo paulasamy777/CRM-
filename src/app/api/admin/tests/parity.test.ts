@@ -36,6 +36,11 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
   "payment issues": (api) => api.payments.issues(page),
   cancellations: (api) => api.cancellations.list({ ...page, view: "waiting" }),
   "a cancellation": async (api) => api.cancellations.get((await api.cancellations.list({ ...page, view: "waiting", sort: "name" })).rows[0].id),
+  documents: (api) => api.documents.list({ ...page, view: "submitted" }),
+  "documents that were rejected": (api) => api.documents.list({ ...page, view: "rejected", sort: "-deadline" }),
+  "document queue": (api) => api.documents.queue(),
+  rooms: (api) => api.logistics.board("rooms", "trp-fayoum-desert-escape"),
+  buses: (api) => api.logistics.board("buses", "trp-fayoum-desert-escape"),
   families: (api) => api.directory.families(page),
   "families, searched": (api) => api.directory.families({ ...page, q: "0102", sort: "-outstanding" }),
   family: (api) => api.directory.family("fam-10452"),
@@ -47,6 +52,8 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
 
 /** Links have another address and time stamps another way of writing the same moment. */
 function normal(value: unknown, key = ""): unknown {
+  // The mock shows samples of what a reader could find. The real API has no reader yet.
+  if (key === "checks") return null;
   // The lines come from the audit log, which numbers them itself.
   if (key === "history") return (value as object[]).map((line) => normal({ ...line, id: undefined }));
   if (["privateLink", "siteUrl", "updatedAt", "guardianLink", "link"].includes(key)) return value ? key : value;

@@ -1,9 +1,11 @@
 import "server-only";
 import { expireHolds } from "./bookings";
+import { deleteOldDocuments } from "./documents";
 import { runJobs } from "./jobs";
 
 const JOBS_EVERY = 3_000;
 const SWEEP_EVERY = 60_000;
+const CLEAN_EVERY = 3_600_000;
 
 /** Runs the work again after a pause. One round never starts before the last one is over. */
 function repeat(work: () => Promise<unknown>, pause: number): void {
@@ -26,4 +28,5 @@ function repeat(work: () => Promise<unknown>, pause: number): void {
 export function startWorker(): void {
   repeat(runJobs, JOBS_EVERY);
   repeat(expireHolds, SWEEP_EVERY);
+  repeat(deleteOldDocuments, CLEAN_EVERY);
 }

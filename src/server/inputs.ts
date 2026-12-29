@@ -3,6 +3,7 @@ import { z } from "zod";
 import { scopeSchema } from "@/lib/api/schemas/admin";
 import { isoDate } from "@/lib/api/schemas/common";
 import { bookingDetailSchema, bookingStatusSchema, genderSchema } from "@/lib/api/schemas/booking";
+import { sideSchema } from "@/lib/api/schemas/document";
 import { contentSchema } from "@/lib/api/schemas/content";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
@@ -109,6 +110,14 @@ export const paymentInput = z.object({ installmentId: z.string(), method: z.enum
 export const cancellationInput = z.object({ bookingId: z.string(), reason });
 export const declineInput = z.object({ version, reason });
 export const refundInput = z.object({ cancellationId: z.string(), version, amount: z.number().int().min(0), method: z.enum(["card", "hand"]), reason });
+
+export const rejectInput = z.object({ version, reason, sides: z.array(sideSchema).min(1, "Choose the side").transform((sides) => [...new Set(sides)]) });
+export const approveManyInput = z.object({ action: z.literal("approve"), ids });
+const capacity = z.number().int().min(1).max(200);
+const unitName = z.string().trim().min(1, "Write the name").max(50);
+export const unitsInput = z.object({ names: z.array(unitName).min(1).max(100), capacity });
+export const unitInput = z.object({ name: unitName, capacity });
+export const moveInput = z.object({ bookingIds: z.array(z.string()).min(1).max(200), unitId: z.string().nullable(), seat: z.number().int().min(1).optional() });
 
 /* ---- Public website ---- */
 
