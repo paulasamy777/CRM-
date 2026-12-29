@@ -22,6 +22,16 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
   "room pairs": (api) => api.trips.pairs("trp-fayoum-desert-escape"),
   schools: (api) => api.directory.schools(page),
   school: (api) => api.directory.school("sch-riverside"),
+  bookings: (api) => api.bookings.list(page),
+  "bookings, page 2": (api) => api.bookings.list({ page: 2, pageSize: 40, sort: "-created" }),
+  "bookings, filtered": (api) => api.bookings.list({ ...page, q: "0102", view: "overdue", filters: { school: ["sch-riverside"], payment: ["overdue", "paid"], gender: ["female"] }, sort: "due" }),
+  "booking options": (api) => api.bookings.options(),
+  "a booking": (api) => api.bookings.get("bkg-10452"),
+  "a booking that is held": (api) => api.bookings.get("bkg-10462"),
+  "a booking that is cancelled": async (api) => api.bookings.get((await api.bookings.list({ ...page, filters: { status: ["cancelled"] } })).rows[0].id),
+  families: (api) => api.directory.families(page),
+  "families, searched": (api) => api.directory.families({ ...page, q: "0102", sort: "-outstanding" }),
+  family: (api) => api.directory.family("fam-10452"),
   settings: (api) => api.settings.get(),
   templates: (api) => api.settings.templates(),
   estimates: (api) => api.settings.estimates(),
@@ -30,6 +40,8 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
 
 /** Links have another address and time stamps another way of writing the same moment. */
 function normal(value: unknown, key = ""): unknown {
+  // The lines come from the audit log, which numbers them itself.
+  if (key === "history") return (value as object[]).map((line) => normal({ ...line, id: undefined }));
   if (["privateLink", "siteUrl", "updatedAt", "guardianLink", "link"].includes(key)) return value ? key : value;
   if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toISOString();
   if (Array.isArray(value)) return value.map((item) => normal(item));

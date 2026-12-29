@@ -1,8 +1,8 @@
 import type { LateFeeRule } from "./api/schemas/trip";
 import { formatEgp, type Piastres } from "./money";
 
-/** An example for the editor (DSH-85). The real fee always comes from the server. */
-export function exampleLateFee(rule: LateFeeRule, amount: Piastres, daysLate: number): Piastres {
+/** What a payment costs on top when it is this many days late (DSH-85). The server charges it, and the editor shows it as an example. */
+export function lateFeeFor(rule: LateFeeRule, amount: Piastres, daysLate: number): Piastres {
   if (rule.kind === "none" || daysLate <= rule.graceDays) return 0;
   if (rule.kind === "fixed") return rule.amount;
   const days = daysLate - rule.graceDays;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exampleLateFee } from "./lateFee";
+import { lateFeeFor } from "./lateFee";
 import { followPrice, planAmounts, planProblem, planRest } from "./plan";
 
 const amount = (value: number) => ({ kind: "amount" as const, value });
@@ -36,8 +36,8 @@ describe("installment plan", () => {
 describe("late fee example", () => {
   it("counts from the end of the grace days and stops at the cap", () => {
     const rule = { kind: "growing" as const, initial: 150, amount: 50, per: "day" as const, graceDays: 2, cap: 300 };
-    expect([1, 2, 3, 4, 5, 6, 30].map((days) => exampleLateFee(rule, 5000, days))).toEqual([0, 0, 150, 200, 250, 300, 300]);
-    expect(exampleLateFee({ ...rule, per: "week", graceDays: 0, cap: null }, 5000, 8)).toBe(200);
-    expect(exampleLateFee({ kind: "percentage", percent: 5, graceDays: 0, cap: null }, 5000, 1)).toBe(250);
+    expect([1, 2, 3, 4, 5, 6, 30].map((days) => lateFeeFor(rule, 5000, days))).toEqual([0, 0, 150, 200, 250, 300, 300]);
+    expect(lateFeeFor({ ...rule, per: "week", graceDays: 0, cap: null }, 5000, 8)).toBe(200);
+    expect(lateFeeFor({ kind: "percentage", percent: 5, graceDays: 0, cap: null }, 5000, 1)).toBe(250);
   });
 });
