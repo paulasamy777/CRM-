@@ -25,6 +25,8 @@ src/
 
 Imports only point downwards: app, features, components, lib. ESLint enforces it.
 
+The calls and shapes the backend has to provide are in [docs/api-contract.md](docs/api-contract.md).
+
 ## Rules
 
 - The server decides prices, late fees, refunds, seats, permissions and allowed actions. The client displays them.

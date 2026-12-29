@@ -47,6 +47,7 @@ export const queryKeys = {
     templates: ["settings-templates"] as const,
     estimates: ["settings-estimates"] as const,
   },
+  reports: (kind: string, dates: Pick<ListParams, "from" | "to">) => ["reports", kind, dates] as const,
   team: ["team"] as const,
   roles: ["roles"] as const,
   audit: {

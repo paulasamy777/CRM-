@@ -1,10 +1,8 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
+import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth/guard";
-
-export const metadata: Metadata = { title: "Reports" };
+import { routes } from "@/lib/routes";
 
 export default async function ReportsPage() {
   await requirePermission("reports.view");
-  return <PageHeader title="Reports" />;
+  redirect(routes.report("revenue"));
 }

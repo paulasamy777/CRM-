@@ -14,6 +14,7 @@ import { exportSchema, type ExportInput } from "./schemas/export";
 import { overviewSchema, tasksSchema, type TaskScope } from "./schemas/overview";
 import { cancellationDetailSchema, cancellationPageSchema, installmentPageSchema, issuePageSchema, paymentCountsSchema, receiptPageSchema, type RefundInput } from "./schemas/payment";
 import { reminderPreviewSchema, type ReminderInput } from "./schemas/reminder";
+import { reportSchema, type ReportKind } from "./schemas/report";
 import { requestDetailSchema, requestOptionsSchema, requestPageSchema, type ConvertInput, type LeadInput, type QuoteInput, type RequestStage } from "./schemas/request";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
@@ -53,6 +54,9 @@ export const httpApi = {
     update: (id: string, input: Partial<Pick<SavedViewInput, "query" | "layout">>) =>
       request(`/saved-views/${id}`, { method: "PATCH", body: input, schema: savedViewSchema }),
     remove: (id: string) => request(`/saved-views/${id}`, { method: "DELETE", schema: nothing }),
+  },
+  reports: {
+    get: (kind: ReportKind, dates: Pick<ListParams, "from" | "to">, signal?: AbortSignal) => request(`/reports/${kind}${toQuery(dates)}`, { schema: reportSchema, signal }),
   },
   exports: {
     create: ({ kind, format, params, columns, target }: ExportInput) =>

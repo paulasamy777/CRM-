@@ -3,6 +3,7 @@ import { bookingsMock } from "./bookings";
 import { cancellationsMock } from "./cancellations";
 import { auditMock, rolesMock, teamMock } from "./admin";
 import { contentMock } from "./content";
+import { reportsMock } from "./reports";
 import { settingsMock } from "./settings";
 import { directoryMock } from "./directory";
 import { documentsMock } from "./documents";
@@ -29,6 +30,7 @@ export const mockApi: AdminApi = {
   trips: tripsMock,
   directory: directoryMock,
   settings: settingsMock,
+  reports: reportsMock,
   team: teamMock,
   roles: rolesMock,
   audit: auditMock,
