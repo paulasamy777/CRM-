@@ -8,7 +8,7 @@ import { contentSchema } from "@/lib/api/schemas/content";
 import { quoteInputSchema, requestSourceSchema, requestStageSchema } from "@/lib/api/schemas/request";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
-import { preferencesSchema } from "@/lib/api/schemas/session";
+import { preferencesSchema, tableLayoutSchema } from "@/lib/api/schemas/session";
 import { cairoDate } from "@/lib/dates";
 import { permissionSchema } from "@/lib/auth/permissions";
 import { parseEgyptianMobile } from "@/lib/phone";
@@ -142,6 +142,11 @@ export const ownerInput = z.object({ version, ownerId: z.string().nullable() });
 const quoteFields = quoteInputSchema.extend({ pricePerStudent: amount.min(1, "Write the price"), students: people.min(1), freeTeacherSeats: people, installments: z.array(quoteInputSchema.shape.installments.element.extend({ label: name, amount })).min(1).max(24), days: quoteInputSchema.shape.days.max(60) });
 export const quoteInput = z.object({ version, quote: quoteFields });
 export const convertInput = z.object({ name, startDate: isoDate, endDate: isoDate });
+
+export const reminderInput = z.object({ kind: z.enum(["payment", "document"]), target: targetInput });
+const viewFields = z.object({ query: z.string().max(4000), layout: tableLayoutSchema.nullable() });
+export const viewInput = viewFields.extend({ table: z.string().min(1).max(50), name: name.max(60) });
+export const viewSaveInput = viewFields.partial();
 
 /* ---- Public website ---- */
 

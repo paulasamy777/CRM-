@@ -2,6 +2,14 @@ import "server-only";
 import { ApiError } from "@/lib/api/errors";
 import { serverEnv, usesStandIns } from "./env";
 
+const notReady = () => new ApiError(503, "whatsapp_not_configured", "WhatsApp is not set up yet, so this could not be sent.");
+
+/** Says so before anything is written down as sent. */
+export function assertWhatsApp(): void {
+  const { WHATSAPP_TOKEN, WHATSAPP_PHONE_ID } = serverEnv();
+  if (!(WHATSAPP_TOKEN && WHATSAPP_PHONE_ID) && !usesStandIns()) throw notReady();
+}
+
 /**
  * WhatsApp Cloud API. The keys come from the owner (OP-04). Until then, development prints the message
  * and production says that WhatsApp is not set up, and never pretends that it was sent.
@@ -18,6 +26,6 @@ export async function sendWhatsApp(phone: string, text: string): Promise<void> {
     if (!response.ok) throw new Error(`WhatsApp answered ${response.status}`);
     return;
   }
-  if (!usesStandIns()) throw new ApiError(503, "whatsapp_not_configured", "WhatsApp is not set up yet, so this could not be sent.");
+  if (!usesStandIns()) throw notReady();
   if (process.env.NODE_ENV !== "test") process.stdout.write(`\nWhatsApp to ${phone}:\n${text}\n\n`);
 }

@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { REPORT_KINDS } from "@/lib/api/schemas/report";
+import { addDays, cairoDate } from "@/lib/dates";
 import { httpApi } from "@/lib/api/http";
 import { mockApi } from "@/lib/api/mock";
 import { start } from "@/server/start";
@@ -47,6 +49,13 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
   "next request": (api) => api.requests.next(),
   "a request": (api) => api.requests.get("req-1"),
   "a request with a quote": (api) => api.requests.get("req-9"),
+  "sidebar counts": (api) => api.session.navCounts(),
+  overview: (api) => api.overview.get({}),
+  "overview of some days": (api) => api.overview.get({ from: addDays(cairoDate(), -20), to: addDays(cairoDate(), 20) }),
+  ...Object.fromEntries(REPORT_KINDS.map((kind) => [`${kind} report`, (api: Api) => api.reports.get(kind, {})])),
+  "revenue of some days": (api) => api.reports.get("revenue", { from: addDays(cairoDate(), -40), to: cairoDate() }),
+  search: (api) => api.search("sokhna"),
+  "search by phone": (api) => api.search("0102 000 7919"),
   families: (api) => api.directory.families(page),
   "families, searched": (api) => api.directory.families({ ...page, q: "0102", sort: "-outstanding" }),
   family: (api) => api.directory.family("fam-10452"),
@@ -60,6 +69,8 @@ const reads: Record<string, (api: Api) => Promise<unknown>> = {
 function normal(value: unknown, key = ""): unknown {
   // The mock shows samples of what a reader could find. The real API has no reader yet.
   if (key === "checks") return null;
+  // The mock also has a made-up task that comes from no data.
+  if (key === "needsAttention") return null;
   // The lines come from the audit log, which numbers them itself.
   if (key === "history") return (value as object[]).map((line) => normal({ ...line, id: undefined }));
   if (["privateLink", "siteUrl", "updatedAt", "guardianLink", "link"].includes(key)) return value ? key : value;
