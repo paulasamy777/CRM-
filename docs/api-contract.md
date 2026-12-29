@@ -26,6 +26,7 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 | Method | Path | Answer | Notes |
 |---|---|---|---|
 | POST | `/auth/login` | `nothing` |  |
+| POST | `/auth/set-password` | `nothing` | From the link in an invitation. It works once. |
 | POST | `/auth/sign-out` | `nothing` |  |
 | GET | `/me` | `staffSessionSchema` |  |
 | PATCH | `/me/preferences` | `preferencesSchema` |  |
@@ -235,4 +236,4 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 
 Move one resource at a time, as in section 14.2 of the design: agree the shape, update the schema, make the mock pass it, then switch that resource to the real API and run the same browser tests.
 
-`NEXT_PUBLIC_USE_MOCK=mixed` uses the real API for the resources in `mixedApi` (`src/lib/api/index.ts`) and mock data for the rest.
+`NEXT_PUBLIC_USE_MOCK=mixed` uses the real API for the resources in `mixedApi` (`src/lib/api/index.ts`) and mock data for the rest. `npm run test:live` tests those in a browser, on a real database.

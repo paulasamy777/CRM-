@@ -5,8 +5,8 @@ import type { PermissionKey } from "@/lib/auth/permissions";
 import { db } from "./db";
 import { invalid } from "./errors";
 import { clearTries, countTry } from "./rate-limit";
-import { roles, staffSessions, staffUsers } from "./schema";
-import { checkPassword, hashToken, newToken } from "./secrets";
+import { roles, staffInvites, staffSessions, staffUsers } from "./schema";
+import { checkPassword, hashPassword, hashToken, newToken } from "./secrets";
 
 const secure = process.env.NODE_ENV === "production";
 /** `__Host-` keeps the cookie on this exact host (ENG-01). Browsers only take it with Secure. */
@@ -86,6 +86,26 @@ export async function signIn(input: { email: string; password: string }, ip: str
 export async function signOut(staff: Staff): Promise<Headers> {
   await db().delete(staffSessions).where(eq(staffSessions.tokenHash, staff.tokenHash));
   return sessionCookies("", "", 0);
+}
+
+/** The link from an invitation. It works once. */
+export async function setPassword({ token, password }: { token: string; password: string }, ip: string): Promise<void> {
+  await countTry(`set-password:${ip}`, 20);
+  const passwordHash = await hashPassword(password);
+  await db().transaction(async (tx) => {
+    const [invite] = await tx
+      .delete(staffInvites)
+      .where(and(eq(staffInvites.tokenHash, hashToken(token)), gt(staffInvites.expiresAt, sql`now()`)))
+      .returning();
+    const [staff] = invite
+      ? await tx
+          .update(staffUsers)
+          .set({ passwordHash, status: "active", version: sql`${staffUsers.version} + 1` })
+          .where(and(eq(staffUsers.id, invite.staffId), eq(staffUsers.status, "invited")))
+          .returning()
+      : [];
+    if (!staff) throw invalid("This link has expired or was already used. Ask an Admin to send a new invitation.");
+  });
 }
 
 /** Only the tables that are named change. The others keep their setup. */
