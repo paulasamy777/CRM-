@@ -7,6 +7,7 @@ export { Panel } from "./Panel";
 export { Spinner } from "./Spinner";
 export { Segmented, TabLinks, type TabLink } from "./Tabs";
 export { ConfirmDialog } from "./ConfirmDialog";
+export { ReasonDialog } from "./ReasonDialog";
 export { Dialog, Sheet } from "./Dialog";
 export { Menu, MenuItem, MenuLabel, MenuSeparator, Popover, Tooltip } from "./Popover";
 export { toast, Toaster } from "./Toaster";

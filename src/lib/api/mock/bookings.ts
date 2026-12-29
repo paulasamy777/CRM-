@@ -1,8 +1,9 @@
 import type { AdminApi } from "../http";
-import type { ListParams } from "../list";
+import type { BulkTarget, ListParams } from "../list";
 import type { BookingRow, BookingStatus, RoomPick } from "../schemas/booking";
+import type { BulkResult } from "../schemas/bulk";
 import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, type BookingRecord } from "./db";
-import { day } from "./db/clock";
+import { day, minutesFromNow } from "./db/clock";
 import { listRows, mustFind, respond } from "./runtime";
 
 /** Only these change by hand. Cancelling needs its own refund decision, one booking at a time (design 9.3). */
@@ -93,6 +94,11 @@ export const filterBookings = (params: ListParams) =>
     totals: { outstanding: (row) => row.outstanding, overdue: overdueAmount },
   });
 
+export const targetRows = (target: BulkTarget): BookingRow[] =>
+  "ids" in target
+    ? db().bookings.filter((booking) => target.ids.includes(booking.id)).map(toBookingRow)
+    : filterBookings({ ...target.filter, page: 1, pageSize: 100_000 }).rows;
+
 export const bookingsMock: AdminApi["bookings"] = {
   list: (params, signal) =>
     respond(() => filterBookings(params), { signal }),
@@ -106,6 +112,26 @@ export const bookingsMock: AdminApi["bookings"] = {
           addHistory(booking, { action: "Food needs", before, after: booking.health.dietary });
         }
         return undefined;
+      },
+      { write: true },
+    ),
+  bulkStatus: ({ target, status, reason }) =>
+    respond(
+      () => {
+        const result: BulkResult = { done: [], failed: [] };
+        for (const row of targetRows(target)) {
+          const booking = mustFind(db().bookings, row.id, "this booking");
+          const isFull = status === "held" && seatsBooked(booking.tripId) >= tripOf(booking).visibility.seats;
+          if (!row.allowedStatuses.includes(status) || isFull) {
+            result.failed.push({ id: row.id, name: row.travellerName, reason: isFull ? "The trip is full" : "Not possible from its status now" });
+            continue;
+          }
+          addHistory(booking, { action: "Status", before: booking.status, after: status, reason });
+          booking.status = status;
+          booking.holdExpiresAt = status === "held" ? minutesFromNow(720) : null;
+          result.done.push(row.id);
+        }
+        return result;
       },
       { write: true },
     ),

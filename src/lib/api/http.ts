@@ -1,5 +1,5 @@
 import { toQuery, type ListParams } from "./list";
-import { bookingOptionsSchema, bookingPageSchema, type BookingPatch } from "./schemas/booking";
+import { bookingOptionsSchema, bookingPageSchema, type BookingPatch, type BulkStatusInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
@@ -46,6 +46,7 @@ export const httpApi = {
   bookings: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/bookings${toQuery(params)}`, { schema: bookingPageSchema, signal }),
     update: (id: string, input: BookingPatch) => request(`/bookings/${id}`, { method: "PATCH", body: input, schema: nothing }),
+    bulkStatus: (input: BulkStatusInput) => request("/bookings/bulk", { method: "POST", body: { action: "status", ...input }, schema: bulkResultSchema }),
     options: (signal?: AbortSignal) => request("/bookings/options", { schema: bookingOptionsSchema, signal }),
   },
   search: (q: string, signal?: AbortSignal) => request(`/search?${new URLSearchParams({ q })}`, { schema: searchSchema, signal }),

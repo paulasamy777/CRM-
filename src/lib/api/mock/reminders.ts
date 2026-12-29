@@ -1,18 +1,11 @@
 import { formatDate } from "../../dates";
 import { formatEgp } from "../../money";
 import type { AdminApi } from "../http";
-import type { BulkTarget } from "../list";
-import type { BookingRow } from "../schemas/booking";
 import type { ReminderInput, ReminderPreview } from "../schemas/reminder";
-import { filterBookings, toBookingRow } from "./bookings";
+import { targetRows } from "./bookings";
 import { codeOf, db, familyOf, newId, tripOf } from "./db";
 import { day, now } from "./db/clock";
 import { respond } from "./runtime";
-
-export const targetRows = (target: BulkTarget): BookingRow[] =>
-  "ids" in target
-    ? db().bookings.filter((booking) => target.ids.includes(booking.id)).map(toBookingRow)
-    : filterBookings({ ...target.filter, page: 1, pageSize: 100_000 }).rows;
 
 function preview({ kind, target }: ReminderInput): ReminderPreview {
   const recipients: ReminderPreview["recipients"] = [];
