@@ -20,7 +20,7 @@ import { checkQuote, describePlan, fitPlan, type QuoteErrors } from "./plan";
 import { PlanFields } from "./PlanFields";
 import { QuotePreview } from "./QuotePreview";
 import { useRequestSaved } from "./RequestScreen";
-import { QUOTE_STATUS } from "./text";
+import { QUOTE_STATUS } from "@/lib/requestText";
 
 const pickInput = ({ pricePerStudent, students, freeTeacherSeats, validUntil, installments, extras, days }: QuoteInput): QuoteInput => ({ pricePerStudent, students, freeTeacherSeats, validUntil, installments, extras, days });
 

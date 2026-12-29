@@ -1,6 +1,6 @@
 import { NameCell, type DataColumn } from "@/components/data-table";
 import { StatusChip } from "@/components/status/StatusChip";
-import { bookingStatus, paymentStatus } from "@/components/status/statuses";
+import { bookingStatus, paymentStatus } from "@/lib/statuses";
 import { Chip } from "@/components/ui";
 import type { BookingRow, RoomPick } from "@/lib/api/schemas/booking";
 import { formatShortDate } from "@/lib/dates";

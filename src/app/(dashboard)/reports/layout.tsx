@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SectionPage } from "@/components/shell/SectionNav";
-import { REPORT_SECTIONS } from "@/features/reports/kinds";
+import { REPORT_SECTIONS } from "@/lib/reports";
 import { requirePermission } from "@/lib/auth/guard";
 import { routes } from "@/lib/routes";
 

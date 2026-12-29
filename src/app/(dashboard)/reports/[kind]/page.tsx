@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { REPORT_SECTIONS } from "@/features/reports/kinds";
+import { REPORT_SECTIONS } from "@/lib/reports";
 import { ReportScreen } from "@/features/reports/ReportScreen";
 import { requirePermission } from "@/lib/auth/guard";
 

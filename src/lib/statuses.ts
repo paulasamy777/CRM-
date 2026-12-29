@@ -1,4 +1,4 @@
-import type { Tone } from "@/components/ui/Chip";
+export type Tone = "success" | "warning" | "danger" | "neutral";
 
 interface Status {
   label: string;

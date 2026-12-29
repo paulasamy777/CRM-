@@ -16,7 +16,7 @@ import { formatTime } from "@/lib/dates";
 import { formatEgp } from "@/lib/money";
 import { queryKeys } from "@/lib/query/keys";
 import { rangeLabel } from "@/lib/range";
-import { REPORTS, share, type Figure, type ReportSpec } from "./kinds";
+import { REPORTS, share, type Figure, type ReportSpec } from "@/lib/reports";
 
 const month = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 const formatMonth = (date: string) => month.format(new Date(date));

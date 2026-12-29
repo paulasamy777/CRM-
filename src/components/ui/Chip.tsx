@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type Tone = "success" | "warning" | "danger" | "neutral";
+import type { Tone } from "@/lib/statuses";
+
+export type { Tone };
 
 const tones: Record<Tone, string> = {
   success: "border-success-line bg-success-bg text-success",

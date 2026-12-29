@@ -14,7 +14,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { requestColumns } from "./columns";
 import { LeadDialog } from "./LeadDialog";
-import { SOURCES } from "./text";
+import { SOURCES } from "@/lib/requestText";
 
 const FILTER_KEYS = ["source", "owner", "destination"];
 const VIEWS = [

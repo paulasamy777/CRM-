@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import type { Photo } from "@/lib/api/schemas/trip";
 import { db, type Executor } from "./db";
@@ -52,12 +52,19 @@ export async function saveUpload(tx: Executor, value: FormDataEntryValue | null,
   return saveBytes(tx, bytes, { name: value.name.slice(0, 200) || "file", type, isPublic });
 }
 
-export async function saveBytes(tx: Executor, bytes: Uint8Array, file: { name: string; type: string; isPublic: boolean }): Promise<FileRow> {
+export async function saveBytes(tx: Executor, bytes: Uint8Array, file: { name: string; type: string; isPublic: boolean; expiresAt?: Date }): Promise<FileRow> {
   const id = newId("file");
   await mkdir(serverEnv().UPLOADS_DIR, { recursive: true });
   await writeFile(pathOf(id), bytes, { mode: 0o600 });
   const [row] = await tx.insert(files).values({ id, ...file, size: bytes.length }).returning();
   return row;
+}
+
+/** Exports hold private data, so they do not stay. */
+export async function deleteExpiredFiles(): Promise<number> {
+  const over = await db().select({ id: files.id }).from(files).where(sql`${files.expiresAt} < now()`);
+  await deleteFiles(db(), over.map((file) => file.id));
+  return over.length;
 }
 
 /** Removes the bytes as well. Used when IDs are no longer needed (WEB-94). */
@@ -84,6 +91,11 @@ export function privateUrl(file: Pick<FileRow, "id" | "staticUrl">): string {
 export const publicUrl = (file: Pick<FileRow, "id" | "staticUrl">) => file.staticUrl ?? `/api/files/${file.id}`;
 /** For the website, which is on another address. */
 export const absoluteUrl = (url: string) => new URL(url, serverEnv().APP_ORIGIN).href;
+
+/** The bytes of a file, for a ZIP. null when they are gone. */
+export function readFileBytes(file: Pick<FileRow, "id" | "staticUrl">): Promise<Uint8Array | null> {
+  return readFile(file.staticUrl ? path.join(process.cwd(), "public", file.staticUrl) : pathOf(file.id)).catch(() => null);
+}
 
 export async function openFile(id: string, search: URLSearchParams): Promise<Response> {
   const [file] = await db().select().from(files).where(eq(files.id, id));

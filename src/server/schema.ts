@@ -106,6 +106,8 @@ export const files = pgTable("files", {
   size: integer("size").notNull(),
   /** A picture that comes with the app instead of an upload. Demo data only. */
   staticUrl: text("static_url"),
+  /** For files that are made to be downloaded once, such as an export. */
+  expiresAt: moment("expires_at"),
   createdAt: moment("created_at").notNull().defaultNow(),
 });
 
