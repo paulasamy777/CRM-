@@ -9,7 +9,7 @@ import type { CancellationDetail, CancellationStatus, PaymentIssue, Receipt } fr
 import type { Quote, RequestDetail, RequestSource, RequestStage } from "../lib/api/schemas/request";
 import type { Preferences, TableLayout } from "../lib/api/schemas/session";
 import type { EstimateRule, Template } from "../lib/api/schemas/settings";
-import type { LateFeeRule, RefundTier, Terms, Trip } from "../lib/api/schemas/trip";
+import type { Discount, LateFeeRule, RefundTier, Terms, Trip } from "../lib/api/schemas/trip";
 import type { PermissionKey } from "../lib/auth/permissions";
 
 const moment = (name: string) => timestamp(name, { withTimezone: true });
@@ -254,6 +254,8 @@ export const bookings = pgTable(
     /** The rules this family booked under. A later change to the trip does not reach them. */
     lateFee: jsonb("late_fee").$type<LateFeeRule>().notNull(),
     refundTiers: jsonb("refund_tiers").$type<RefundTier[]>().notNull(),
+    /** Off the rest when it is paid at once later (DSH-86). null when the trip does not offer it. */
+    payoffDiscount: jsonb("payoff_discount").$type<Discount>(),
     discount: integer("discount").notNull().default(0),
     addons: jsonb("addons").$type<BookingDetail["addons"]>().notNull().default([]),
     permission: text("permission").$type<PermissionStatus>().notNull(),
@@ -262,8 +264,8 @@ export const bookings = pgTable(
     termsVersion: text("terms_version"),
     guardian: jsonb("guardian").$type<{ name: string; phone: string }>(),
     guardianSignature: jsonb("guardian_signature").$type<{ name: string; relation: string; idLast4: string | null; at: string }>(),
-    /** The address of the signing page. The guardian also needs a code from WhatsApp. */
-    signToken: text("sign_token").unique(),
+    /** The address of the signing page, the same for brothers and sisters. The guardian also needs a code from WhatsApp. */
+    signToken: text("sign_token"),
     /** The booking they want to share a room with. It is a match when the other one picked them too. */
     roomPick: text("room_pick"),
   },
@@ -271,6 +273,7 @@ export const bookings = pgTable(
     index("bookings_trip").on(table.tripId),
     index("bookings_family").on(table.familyId),
     index("bookings_order").on(table.orderId),
+    index("bookings_sign_token").on(table.signToken),
     index("bookings_hold").on(table.holdExpiresAt).where(sql`${table.status} = 'held'`),
     /** The last word on "already booked, don't pay again" (WEB-51). */
     uniqueIndex("bookings_once_per_trip").on(table.tripId, sql`upper(${table.idNumber})`).where(sql`${table.status} in ('held', 'confirmed')`),
