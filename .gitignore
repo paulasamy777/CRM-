@@ -28,6 +28,9 @@ next-env.d.ts
 # typescript
 *.tsbuildinfo
 
+# uploads of a local server
+/uploads
+
 # misc
 .DS_Store
 Thumbs.db
