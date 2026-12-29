@@ -10,6 +10,7 @@ import { followPrice } from "@/lib/plan";
 import { missingIn } from "@/lib/tripCheck";
 import { addAudit } from "./audit";
 import { db, type Executor, type Tx } from "./db";
+import { followSwitches } from "./documents";
 import { serverEnv } from "./env";
 import { conflict, invalid, notFound } from "./errors";
 import { filesById, PDF, PHOTO, privateUrl, publicUrl, readForm, saveUpload, storePhotos, toPhotos } from "./files";
@@ -261,6 +262,7 @@ export function saveTrip<S extends TripSection>(staff: Staff, id: string, sectio
     await addAudit(tx, staff, { area: "trip", record: { id, label: next.basics.name }, ...what });
     if (trip.basics.manager?.id !== next.basics.manager?.id) await addAudit(tx, staff, { area: "trip", record: { id, label: next.basics.name }, action: "Trip manager", before: trip.basics.manager?.name, after: next.basics.manager?.name });
     if (trip.basics.startDate !== next.basics.startDate || trip.basics.endDate !== next.basics.endDate) await tellNewDates(tx, id);
+    if (section === "documents") await followSwitches(tx, id, next.documents);
     if (trip.status === "published") await refreshWebsite(tx, tagsOf(trip.slug));
     // Someone who gives their own trip away still gets the answer to their save.
     return toDetail(tx, staff, await loadTrip(tx, id));

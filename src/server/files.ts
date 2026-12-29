@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ApiError } from "@/lib/api/errors";
 import type { Photo } from "@/lib/api/schemas/trip";
 import { db, type Executor } from "./db";
@@ -63,7 +63,8 @@ export async function saveBytes(tx: Executor, bytes: Uint8Array, file: { name: s
 /** Removes the bytes as well. Used when IDs are no longer needed (WEB-94). */
 export async function deleteFiles(tx: Executor, ids: string[]): Promise<void> {
   if (!ids.length) return;
-  await tx.delete(files).where(inArray(files.id, ids));
+  // The pictures of the demo data are shared, and they are not uploads.
+  await tx.delete(files).where(and(inArray(files.id, ids), isNull(files.staticUrl)));
   await Promise.all(ids.map((id) => rm(pathOf(id), { force: true })));
 }
 

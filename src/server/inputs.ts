@@ -3,10 +3,12 @@ import { z } from "zod";
 import { scopeSchema } from "@/lib/api/schemas/admin";
 import { isoDate } from "@/lib/api/schemas/common";
 import { bookingDetailSchema, bookingStatusSchema, genderSchema } from "@/lib/api/schemas/booking";
+import { sideSchema } from "@/lib/api/schemas/document";
 import { contentSchema } from "@/lib/api/schemas/content";
+import { quoteInputSchema, requestSourceSchema, requestStageSchema } from "@/lib/api/schemas/request";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
-import { preferencesSchema } from "@/lib/api/schemas/session";
+import { preferencesSchema, tableLayoutSchema } from "@/lib/api/schemas/session";
 import { cairoDate } from "@/lib/dates";
 import { permissionSchema } from "@/lib/auth/permissions";
 import { parseEgyptianMobile } from "@/lib/phone";
@@ -110,6 +112,42 @@ export const cancellationInput = z.object({ bookingId: z.string(), reason });
 export const declineInput = z.object({ version, reason });
 export const refundInput = z.object({ cancellationId: z.string(), version, amount: z.number().int().min(0), method: z.enum(["card", "hand"]), reason });
 
+export const rejectInput = z.object({ version, reason, sides: z.array(sideSchema).min(1, "Choose the side").transform((sides) => [...new Set(sides)]) });
+export const approveManyInput = z.object({ action: z.literal("approve"), ids });
+const capacity = z.number().int().min(1).max(200);
+const unitName = z.string().trim().min(1, "Write the name").max(50);
+export const unitsInput = z.object({ names: z.array(unitName).min(1).max(100), capacity });
+export const unitInput = z.object({ name: unitName, capacity });
+export const moveInput = z.object({ bookingIds: z.array(z.string()).min(1).max(200), unitId: z.string().nullable(), seat: z.number().int().min(1).optional() });
+
+const amount = z.number().int().min(0).max(1_000_000_000);
+const requestContact = z.object({ name, role: z.string().trim().max(100), email: z.union([z.literal(""), z.email("Check this email")]), phone: z.union([z.literal(""), phone]) });
+const people = z.number().int().min(0).max(10_000);
+export const leadInput = z.object({
+  schoolName: name,
+  contact: requestContact,
+  source: requestSourceSchema,
+  destination: name,
+  month: isoDate.transform((day) => `${day.slice(0, 7)}-01`),
+  days: z.number().int().min(1).max(60),
+  students: people.min(1),
+  teachers: people,
+  grades: optionalText,
+  budget: z.object({ min: amount, max: amount }).refine(({ min, max }) => min <= max, "The first amount is above the second").nullable(),
+  notes: z.string().trim().max(5000),
+  ownerId: z.string().nullable(),
+});
+export const stageInput = z.object({ version, stage: requestStageSchema, reason: z.string().trim().max(1000).optional() });
+export const ownerInput = z.object({ version, ownerId: z.string().nullable() });
+const quoteFields = quoteInputSchema.extend({ pricePerStudent: amount.min(1, "Write the price"), students: people.min(1), freeTeacherSeats: people, installments: z.array(quoteInputSchema.shape.installments.element.extend({ label: name, amount })).min(1).max(24), days: quoteInputSchema.shape.days.max(60) });
+export const quoteInput = z.object({ version, quote: quoteFields });
+export const convertInput = z.object({ name, startDate: isoDate, endDate: isoDate });
+
+export const reminderInput = z.object({ kind: z.enum(["payment", "document"]), target: targetInput });
+const viewFields = z.object({ query: z.string().max(4000), layout: tableLayoutSchema.nullable() });
+export const viewInput = viewFields.extend({ table: z.string().min(1).max(50), name: name.max(60) });
+export const viewSaveInput = viewFields.partial();
+
 /* ---- Public website ---- */
 
 const fullName = (message: string) => z.string().trim().max(200).regex(/\S\s+\S/, message);
@@ -172,3 +210,19 @@ export const codeInput = z.object({ code: oneTimeCode });
 export const guardianInput = z.object({ code: oneTimeCode, fullName: signature, relation: z.enum(["parent", "legal_guardian"]), idLast4: z.string().regex(/^\d{4}$/, "Enter the last 4 digits of your ID.").nullable() });
 export const payInput = z.object({ settle: z.enum(["next", "balance"]) });
 export const cancelRequestInput = z.object({ reason: z.string().trim().min(10, "Tell us a bit more, at least 10 characters.").max(1000, "Keep it under 1,000 characters.") });
+export const planInput = z.object({
+  school: choice("Enter your school's name."),
+  destinationId: z.string().max(200).nullable(),
+  customDestination: z.string().trim().max(200).nullable(),
+  /** "2027-03", or "not_sure". */
+  preferredMonth: z.union([z.literal("not_sure"), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)]),
+  days: z.number().int().min(1).max(60),
+  groupSize: people.min(1),
+  teachers: people.default(0),
+  grades: z.string().trim().max(100).default(""),
+  budgetPerStudent: amount.nullable(),
+  extraIds: z.array(z.string()).max(50),
+  contact: z.object({ name: choice("Enter your full name."), role: choice("Tell us your role."), email: familyEmail, phone: mobile }),
+  notes: z.string().trim().max(3000),
+});
+export const answerInput = z.discriminatedUnion("answer", [z.object({ answer: z.literal("approve") }), z.object({ answer: z.literal("changes"), note: z.string().trim().min(5, "Tell us what to change.").max(2000) })]);
