@@ -7,6 +7,7 @@ import { contentSchema } from "@/lib/api/schemas/content";
 import { adjustmentsSchema, estimateRuleSchema, settingsSchema } from "@/lib/api/schemas/settings";
 import { basicsSchema, documentsSchema, itinerarySchema, paymentsSchema, pricingSchema, roomSchema, visibilitySchema } from "@/lib/api/schemas/trip";
 import { preferencesSchema } from "@/lib/api/schemas/session";
+import { cairoDate } from "@/lib/dates";
 import { permissionSchema } from "@/lib/auth/permissions";
 import { parseEgyptianMobile } from "@/lib/phone";
 
@@ -106,6 +107,33 @@ export const familyInput = z.object({ version, name: name.regex(/\S\s+\S/, "Writ
 
 /* ---- Public website ---- */
 
+const fullName = (message: string) => z.string().trim().max(200).regex(/\S\s+\S/, message);
+const choice = (message: string) => z.string().trim().min(1, message).max(200);
+const travellerInput = z
+  .object({
+    fullName: fullName("Enter the full name as on the ID, at least two names."),
+    dateOfBirth: isoDate.refine((day) => day < cairoDate() && day > "1900-01-01", "Check the date of birth."),
+    gender: genderSchema,
+    nationality: choice("Enter the nationality."),
+    idType: z.enum(["national_id", "passport"]),
+    idNumber: z.string().max(40).transform((text) => text.replace(/\s/g, "").toUpperCase()),
+    email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(320)),
+    grade: z.string().trim().max(50).nullable(),
+    health: z.object({ dietary: choice("Tell us the food needs."), medical: choice("Tell us about the condition or allergy."), specialRequests: z.string().trim().max(500, "Keep it under 500 characters.") }),
+    emergencyContact: z.object({ name: choice("Enter the contact's name."), mobile }),
+  })
+  .refine(({ idType, idNumber }) => (idType === "national_id" ? /^\d{14}$/ : /^[A-Z0-9]{6,9}$/).test(idNumber), { path: ["idNumber"], message: "Check the ID number." });
+export const bookingInput = z.object({
+  tripSlug: z.string().max(200),
+  schoolCode: z.string().max(40).nullable(),
+  travellers: z.array(travellerInput).min(1).max(10, "Book up to 10 travellers at once."),
+  addonIds: z.array(z.string()).max(50),
+  paymentOption: z.enum(["full", "deposit"]),
+});
+const signature = fullName("Type your full name, at least two names.");
+export const slipInput = z.object({ fullName: signature, guardian: z.object({ name: choice("Enter the guardian's full name."), whatsapp: mobile }).nullable() });
+export const roomPickInput = z.object({ travellerId: z.string(), friendTravellerId: z.string() });
+
 export const schoolCodeInput = z.object({ code: z.string().max(40) });
 
 const familyEmail = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email.").max(320));
@@ -136,3 +164,4 @@ export const setupCodeInput = z.object({ phone: mobile });
 export const setupInput = z.object({ phone: mobile, code: oneTimeCode, password: familyPassword });
 export const newPasswordInput = z.object({ current: z.string().max(200), password: familyPassword });
 export const codeInput = z.object({ code: oneTimeCode });
+export const guardianInput = z.object({ code: oneTimeCode, fullName: signature, relation: z.enum(["parent", "legal_guardian"]), idLast4: z.string().regex(/^\d{4}$/, "Enter the last 4 digits of your ID.").nullable() });

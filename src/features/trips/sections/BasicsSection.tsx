@@ -7,7 +7,7 @@ import { SettingForm, SettingGroup, SettingRow, SettingsPage } from "@/component
 import { DateInput, Input, Select, Textarea } from "@/components/ui";
 import { buttonClasses } from "@/components/ui/Button";
 import { api } from "@/lib/api";
-import { addDays, daysBetween, formatWeekday } from "@/lib/dates";
+import { addDays, daysBetween, formatTime, formatWeekday, fromCairoInput } from "@/lib/dates";
 import { queryKeys } from "@/lib/query/keys";
 import { routes } from "@/lib/routes";
 import { useTrip } from "../useTrip";
@@ -53,6 +53,11 @@ export function BasicsSection() {
                 <DateInput label="Ends" min={draft.startDate ?? undefined} value={draft.endDate} onValueChange={(endDate) => set({ endDate })} error={errors.endDate} />
               </div>
             )}
+          </SettingForm>
+        </SettingRow>
+        <SettingRow label="Leaves at" value={basics.departureTime && formatTime(fromCairoInput(`${basics.startDate}T${basics.departureTime}`))} empty="Not set yet" detail="On the boarding pass">
+          <SettingForm initial={{ departureTime: basics.departureTime ?? "" }} onSave={({ departureTime }) => save("basics", { departureTime: departureTime || null })} onReload={reload}>
+            {({ draft, set }) => <Input label="Leaves at" hideLabel type="time" value={draft.departureTime} onChange={(event) => set({ departureTime: event.target.value })} />}
           </SettingForm>
         </SettingRow>
         <SettingRow label="Short description" value={basics.description} empty="Not written yet">

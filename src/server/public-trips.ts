@@ -8,6 +8,7 @@ import { getContent } from "./content";
 import { db } from "./db";
 import { notFound } from "./errors";
 import { absoluteUrl } from "./files";
+import { takeOff } from "./quote";
 import { clearTries, countTry } from "./rate-limit";
 import { schools, trips, tripUpdates } from "./schema";
 import { ApiError } from "@/lib/api/errors";
@@ -39,14 +40,8 @@ export function planToday({ pricing, payments }: Pick<LoadedTrip, "pricing" | "p
   const [first, ...later] = rows;
   const passed = later.filter((row) => row.dueDate <= today);
   const plan = [{ ...first, dueDate: today, amount: first.amount + passed.reduce((sum, row) => sum + row.amount, 0) }, ...later.filter((row) => row.dueDate > today)];
-  // A discount comes off the last payments first, so the deposit stays what the page says.
-  let off = pricing.price - price;
-  for (let index = plan.length - 1; index >= 0 && off > 0; index--) {
-    const part = Math.min(off, plan[index].amount);
-    plan[index] = { ...plan[index], amount: plan[index].amount - part };
-    off -= part;
-  }
-  return plan.filter((row, index) => index === 0 || row.amount > 0);
+  // The deposit stays what the page says.
+  return takeOff(plan, pricing.price - price).filter((row, index) => index === 0 || row.amount > 0);
 }
 
 /** The shape of `TripSummary` in the website repository. */

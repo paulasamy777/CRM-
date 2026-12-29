@@ -9,7 +9,7 @@ export function blankTrip(id: string, agencyTerms: Terms | null, basics: Pick<Tr
     version: 1,
     status: "draft",
     updatedAt: new Date().toISOString(),
-    basics: { ...basics, description: "", photos: [], manager: null },
+    basics: { ...basics, departureTime: null, description: "", photos: [], manager: null },
     itinerary: {
       days: Array.from({ length: count }, (_, i) => ({ id: `${id}-day-${i + 1}`, title: "", stops: [], meals: [], overnight: null })),
       transportAndStay: [],
