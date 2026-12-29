@@ -14,7 +14,7 @@ interface Options<T extends z.ZodType> {
   signal?: AbortSignal;
 }
 
-/** The backend stores a CSRF value with the session. The cookie name is to be confirmed (design Q13). */
+/** The backend checks it against the one it stored with the session. */
 function readCsrfToken(): string {
   const entry = document.cookie.split("; ").find((cookie) => cookie.startsWith("tripit_csrf="));
   return entry ? decodeURIComponent(entry.slice("tripit_csrf=".length)) : "";

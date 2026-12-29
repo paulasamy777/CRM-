@@ -13,9 +13,9 @@ npm run test:e2e # browser tests, on a build made with NEXT_PUBLIC_USE_MOCK=true
 
 Development uses mock data, so no backend is needed. Add `?mock=slow`, `empty`, `error`, `forbidden` or `conflict` to any address to see that state. See `.env.example` for the settings.
 
-### The database
+### With the real backend
 
-The backend is being built in this repository and no screen uses it yet. With `DATABASE_URL` set to a PostgreSQL 16 database, the server creates and updates the tables when it starts. See `.env.example`.
+The backend is being built in this repository, one area at a time. It needs PostgreSQL 16. Copy `.env.example` to `.env.local`, set `NEXT_PUBLIC_USE_MOCK=mixed`, `DATABASE_URL` and `DEMO_PASSWORD`, then run `npm run dev`. The server creates the tables. Sign in as `admin@example.com` with that password.
 
 ```sh
 TEST_DATABASE_URL=postgres://... npm test   # also runs the database tests. They empty that database
