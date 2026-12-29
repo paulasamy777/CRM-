@@ -9,7 +9,7 @@ import { db, type Executor } from "./db";
 import { serverEnv } from "./env";
 import { invalid, notFound } from "./errors";
 import { newId } from "./ids";
-import { files, type StoredPhoto } from "./schema";
+import { fileBytes, files, type StoredPhoto } from "./schema";
 
 type FileRow = typeof files.$inferSelect;
 
@@ -32,6 +32,7 @@ export function sniff(bytes: Uint8Array): string | null {
   return null;
 }
 
+const inDatabase = () => serverEnv().FILES_IN_DATABASE === "true";
 const pathOf = (id: string) => path.join(serverEnv().UPLOADS_DIR, id);
 
 /** Reads the form of an upload. The size is checked before the whole body is in memory. */
@@ -54,9 +55,12 @@ export async function saveUpload(tx: Executor, value: FormDataEntryValue | null,
 
 export async function saveBytes(tx: Executor, bytes: Uint8Array, file: { name: string; type: string; isPublic: boolean; expiresAt?: Date }): Promise<FileRow> {
   const id = newId("file");
-  await mkdir(serverEnv().UPLOADS_DIR, { recursive: true });
-  await writeFile(pathOf(id), bytes, { mode: 0o600 });
+  if (!inDatabase()) {
+    await mkdir(serverEnv().UPLOADS_DIR, { recursive: true });
+    await writeFile(pathOf(id), bytes, { mode: 0o600 });
+  }
   const [row] = await tx.insert(files).values({ id, ...file, size: bytes.length }).returning();
+  if (inDatabase()) await tx.insert(fileBytes).values({ id, bytes: Buffer.from(bytes) });
   return row;
 }
 
@@ -72,7 +76,7 @@ export async function deleteFiles(tx: Executor, ids: string[]): Promise<void> {
   if (!ids.length) return;
   // The pictures of the demo data are shared, and they are not uploads.
   await tx.delete(files).where(and(inArray(files.id, ids), isNull(files.staticUrl)));
-  await Promise.all(ids.map((id) => rm(pathOf(id), { force: true })));
+  if (!inDatabase()) await Promise.all(ids.map((id) => rm(pathOf(id), { force: true })));
 }
 
 function sign(id: string, expires: number): string {
@@ -92,9 +96,11 @@ export const publicUrl = (file: Pick<FileRow, "id" | "staticUrl">) => file.stati
 /** For the website, which is on another address. */
 export const absoluteUrl = (url: string) => new URL(url, serverEnv().APP_ORIGIN).href;
 
-/** The bytes of a file, for a ZIP. null when they are gone. */
-export function readFileBytes(file: Pick<FileRow, "id" | "staticUrl">): Promise<Uint8Array | null> {
-  return readFile(file.staticUrl ? path.join(process.cwd(), "public", file.staticUrl) : pathOf(file.id)).catch(() => null);
+/** The bytes of a file. null when they are gone. */
+export async function readFileBytes({ id, staticUrl }: Pick<FileRow, "id" | "staticUrl">): Promise<Uint8Array | null> {
+  if (staticUrl) return readFile(path.join(process.cwd(), "public", staticUrl)).catch(() => null);
+  if (inDatabase()) return (await db().select().from(fileBytes).where(eq(fileBytes.id, id)))[0]?.bytes ?? null;
+  return readFile(pathOf(id)).catch(() => null);
 }
 
 export async function openFile(id: string, search: URLSearchParams): Promise<Response> {
@@ -106,7 +112,7 @@ export async function openFile(id: string, search: URLSearchParams): Promise<Res
     const right = Buffer.from(sign(id, expires));
     if (given.length !== right.length || !timingSafeEqual(given, right) || expires * 1000 < Date.now()) throw new ApiError(403, "link_expired", "This link has expired. Go back and open the file again.");
   }
-  const bytes = await readFile(pathOf(id)).catch(() => null);
+  const bytes = await readFileBytes(file);
   if (!bytes) throw notFound("this file");
   return new Response(new Uint8Array(bytes), {
     headers: {

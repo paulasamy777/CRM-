@@ -52,3 +52,11 @@ Then make one real payment of a small amount, check that the booking is confirme
 - **Updates**: a new release brings the database up to date by itself. Make a backup first.
 - **Rate limits** count the address in the last part of `X-Forwarded-For`, so exactly one proxy may stand in front of the app. Behind Cloudflare and Traefik, let Traefik trust the addresses of Cloudflare.
 - **One region**: the background work runs inside the app. Two copies can run at once, and each piece of work still happens once. They need the same uploads volume.
+
+## A free demo on Vercel
+
+For showing it, not for real families: the free plan of Vercel is for personal use, answers and uploads stop at 4.5 MB, and reminders go out only while someone uses the app.
+
+1. A PostgreSQL database that both can reach, such as Neon, in Frankfurt.
+2. A project for this repository with `DATABASE_URL` (and `DATABASE_URL_UNPOOLED` when that one goes through a pooler), `FILES_IN_DATABASE=true`, `TEST_SERVICES=true`, `DEMO_PASSWORD`, `FILE_SECRET`, `REVALIDATE_SECRET`, `APP_ORIGIN` and `WEBSITE_ORIGIN`.
+3. A project for the website with `NEXT_PUBLIC_API_URL` and the same `REVALIDATE_SECRET`.

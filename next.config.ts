@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
   // The image optimizer is off on purpose: it would keep copies of private IDs on the server,
   // and it needs sharp, which package.json replaces with an empty package.
   images: { unoptimized: true },
+  // Files the server opens by name. The Docker image copies them, and Vercel only takes what is listed here.
+  outputFileTracingIncludes: process.env.VERCEL ? { "/**": ["./drizzle/**/*", "./assets/**/*", "./public/images/**/*"] } : undefined,
   async headers() {
     return [
       {
