@@ -1,7 +1,7 @@
 import type { AdminApi } from "../http";
 import type { FamilyDetail, FamilyRow, SchoolDetail, SchoolInput, SchoolRow } from "../schemas/directory";
 import { toBookingRow } from "./bookings";
-import { checkVersion, db, newId, seatsBooked, takesSeat, type FamilyRecord, type SchoolRecord } from "./db";
+import { addAudit, checkVersion, db, newId, seatsBooked, takesSeat, type FamilyRecord, type SchoolRecord } from "./db";
 import { invalid, listRows, mustFind, respond } from "./runtime";
 import { currentMockStaff } from "./session";
 
@@ -87,6 +87,7 @@ export const directoryMock: AdminApi["directory"] = {
         checkSchool(input);
         const id = newId("sch");
         db().schools.push({ id, ...input });
+        addAudit({ area: "school", record: { id, label: input.name }, action: "School added" });
         return { id };
       },
       { write: true },
@@ -97,6 +98,8 @@ export const directoryMock: AdminApi["directory"] = {
         const school = mustFind(db().schools, id, "this school");
         checkVersion({ version: versionOf(id) }, version);
         checkSchool({ ...school, ...input }, id);
+        for (const [key, label] of [["name", "Name"], ["code", "School code"]] as const) if (input[key] && input[key] !== school[key]) addAudit({ area: "school", record: { id, label: school.name }, action: label, before: school[key], after: input[key] });
+        if (input.coordinators) addAudit({ area: "school", record: { id, label: school.name }, action: "Coordinators", before: school.coordinators.map((person) => person.name).join(", ") || "None", after: input.coordinators.map((person) => person.name).join(", ") || "None" });
         Object.assign(school, input);
         bump(id);
         return toSchool(school);
@@ -114,11 +117,12 @@ export const directoryMock: AdminApi["directory"] = {
       { signal },
     ),
   family: (id, signal) => respond(() => toFamily(mustFind(db().families, id, "this family")), { signal }),
-  saveFamily: (id, { version, name, phone }) =>
+  saveFamily: (id, { version, name, phone, reason }) =>
     respond(
       () => {
         const family = mustFind(db().families, id, "this family");
         checkVersion({ version: versionOf(id) }, version);
+        for (const [label, before, after] of [["Name", family.name, name], ["Phone", family.phone, phone]]) if (before !== after) addAudit({ area: "family", record: { id, label: name }, action: label, before, after, reason });
         Object.assign(family, { name, phone });
         bump(id);
         return toFamily(family);

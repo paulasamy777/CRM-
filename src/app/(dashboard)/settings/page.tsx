@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
+import { redirect } from "next/navigation";
+import { SETTINGS_SECTIONS } from "@/features/settings/sections";
 import { requirePermission } from "@/lib/auth/guard";
-
-export const metadata: Metadata = { title: "Settings" };
+import { routes } from "@/lib/routes";
 
 export default async function SettingsPage() {
   await requirePermission("settings.manage");
-  return <PageHeader title="Settings" />;
+  redirect(routes.settingsSection(SETTINGS_SECTIONS[0].key));
 }

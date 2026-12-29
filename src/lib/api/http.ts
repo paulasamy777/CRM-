@@ -2,6 +2,9 @@ import { z } from "zod";
 import { toQuery, type ListParams } from "./list";
 import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type BookingEdit, type BookingPatch, type BulkStatusInput, type PaymentInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
+import { auditPageSchema, memberSchema, roleSchema, teamSchema, type MemberInput, type RoleInput } from "./schemas/admin";
+import { contentSchema, type ContentPatch } from "./schemas/content";
+import { estimateRuleSchema, estimatesSchema, settingsSchema, templateSchema, type Adjustments, type EstimateRule, type EstimateRuleInput, type SettingsPatch } from "./schemas/settings";
 import { familyDetailSchema, familyPageSchema, schoolDetailSchema, schoolPageSchema, type SchoolInput } from "./schemas/directory";
 import { documentDetailSchema, documentPageSchema, type Side } from "./schemas/document";
 import { boardSchema, type BoardKind } from "./schemas/logistics";
@@ -138,6 +141,42 @@ export const httpApi = {
     families: (params: ListParams, signal?: AbortSignal) => request(`/families${toQuery(params)}`, { schema: familyPageSchema, signal }),
     family: (id: string, signal?: AbortSignal) => request(`/families/${id}`, { schema: familyDetailSchema, signal }),
     saveFamily: (id: string, input: { version: number; name: string; phone: string; reason: string }) => request(`/families/${id}`, { method: "PATCH", body: input, schema: familyDetailSchema }),
+  },
+  settings: {
+    get: (signal?: AbortSignal) => request("/settings", { schema: settingsSchema, signal }),
+    save: (input: SettingsPatch & { version: number }) => request("/settings", { method: "PATCH", body: input, schema: settingsSchema }),
+    templates: (signal?: AbortSignal) => request("/settings/templates", { schema: z.array(templateSchema), signal }),
+    /** Refused when the text uses a field this message does not have. */
+    saveTemplate: (id: string, input: { version: number; subject: string | null; body: string }) => request(`/settings/templates/${id}`, { method: "PATCH", body: input, schema: templateSchema }),
+    estimates: (signal?: AbortSignal) => request("/settings/estimate-rules", { schema: estimatesSchema, signal }),
+    createRule: (input: EstimateRuleInput) => request("/settings/estimate-rules", { method: "POST", body: input, schema: estimateRuleSchema }),
+    saveRule: (id: string, input: Partial<EstimateRuleInput> & { version: number; status?: EstimateRule["status"] }) => request(`/settings/estimate-rules/${id}`, { method: "PATCH", body: input, schema: estimateRuleSchema }),
+    saveAdjustments: (input: Adjustments & { version: number }) => request("/settings/estimate-adjustments", { method: "PUT", body: input, schema: estimatesSchema }),
+  },
+  team: {
+    get: (signal?: AbortSignal) => request("/team", { schema: teamSchema, signal }),
+    /** Sends an email with a link to set a password. */
+    invite: (input: MemberInput & { email: string }) => request("/team", { method: "POST", body: input, schema: memberSchema }),
+    save: (id: string, input: MemberInput & { version: number }) => request(`/team/${id}`, { method: "PATCH", body: input, schema: memberSchema }),
+    /** Refused for yourself and for the last Admin. Turning access off also ends their sessions. */
+    setActive: (id: string, input: { version: number; active: boolean }) => request(`/team/${id}/access`, { method: "PUT", body: input, schema: memberSchema }),
+    resendInvite: (id: string) => request(`/team/${id}/invite`, { method: "POST", schema: nothing }),
+  },
+  roles: {
+    list: (signal?: AbortSignal) => request("/roles", { schema: z.array(roleSchema), signal }),
+    create: (input: RoleInput) => request("/roles", { method: "POST", body: input, schema: roleSchema }),
+    save: (id: string, input: RoleInput & { version: number }) => request(`/roles/${id}`, { method: "PATCH", body: input, schema: roleSchema }),
+    remove: (id: string) => request(`/roles/${id}`, { method: "DELETE", schema: nothing }),
+  },
+  audit: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/audit${toQuery(params)}`, { schema: auditPageSchema, signal }),
+    people: (signal?: AbortSignal) => request("/audit/people", { schema: z.array(z.string()), signal }),
+  },
+  content: {
+    get: (signal?: AbortSignal) => request("/content", { schema: contentSchema, signal }),
+    /** Each section is saved whole, so an order change is one call. */
+    save: (input: ContentPatch & { version: number }) => request("/content", { method: "PATCH", body: input, schema: contentSchema }),
+    uploadPhoto: (file: File) => request("/content/photos", { method: "POST", body: toForm(file), schema: photoSchema }),
   },
   cancellations: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/cancellations${toQuery(params)}`, { schema: cancellationPageSchema, signal }),

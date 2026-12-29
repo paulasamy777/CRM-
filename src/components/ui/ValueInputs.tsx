@@ -72,7 +72,17 @@ const parsePercent = (text: string) => {
   return /^\d{1,3}(\.\d{1,2})?$/.test(text.trim()) && value <= 100 ? value : null;
 };
 
-export function PercentInput(props: ValueProps<number>) {
+/** "+12", "12" and "-6". A real minus sign works too. */
+const parseSigned = (text: string) => {
+  const match = /^([+\-−]?)(\d.*)$/.exec(text.trim());
+  const value = match ? parsePercent(match[2]) : null;
+  return value === null ? null : match![1] && match![1] !== "+" ? -value : value;
+};
+export const formatSignedPercent = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0");
+
+/** `signed` is for a change that can go up or down. */
+export function PercentInput({ signed, ...props }: ValueProps<number> & { signed?: boolean }) {
+  if (signed) return <TextValueInput {...props} suffix="%" parse={parseSigned} format={formatSignedPercent} invalidMessage="Enter a number from −100 to 100" />;
   return <TextValueInput {...props} suffix="%" parse={parsePercent} format={String} invalidMessage="Enter a number from 0 to 100" />;
 }
 
