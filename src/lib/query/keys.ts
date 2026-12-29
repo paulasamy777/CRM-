@@ -28,5 +28,8 @@ export const queryKeys = {
     options: ["bookings", "options"] as const,
     detail: (id: string) => ["bookings", "detail", id] as const,
   },
+  payments: {
+    all: ["payments"] as const,
+  },
   navCounts: ["nav-counts"] as const,
 };

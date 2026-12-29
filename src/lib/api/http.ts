@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { toQuery, type ListParams } from "./list";
-import { bookingOptionsSchema, bookingPageSchema, type BookingPatch, type BulkStatusInput } from "./schemas/booking";
+import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type BookingEdit, type BookingPatch, type BulkStatusInput, type PaymentInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
@@ -61,8 +61,18 @@ export const httpApi = {
   bookings: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/bookings${toQuery(params)}`, { schema: bookingPageSchema, signal }),
     update: (id: string, input: BookingPatch) => request(`/bookings/${id}`, { method: "PATCH", body: input, schema: nothing }),
+    get: (id: string, signal?: AbortSignal) => request(`/bookings/${id}`, { schema: bookingDetailSchema, signal }),
+    edit: (id: string, input: BookingEdit) => request(`/bookings/${id}`, { method: "PATCH", body: input, schema: bookingDetailSchema }),
+    addNote: (id: string, text: string) => request(`/bookings/${id}/notes`, { method: "POST", body: { text }, schema: bookingDetailSchema }),
+    extendHold: (id: string, input: { version: number; hours: number; reason: string }) => request(`/bookings/${id}/hold`, { method: "POST", body: input, schema: bookingDetailSchema }),
     bulkStatus: (input: BulkStatusInput) => request("/bookings/bulk", { method: "POST", body: { action: "status", ...input }, schema: bulkResultSchema }),
     options: (signal?: AbortSignal) => request("/bookings/options", { schema: bookingOptionsSchema, signal }),
+  },
+  payments: {
+    /** Always for the next unpaid installment, because they are paid in order (PAY-04). */
+    record: (bookingId: string, input: PaymentInput, idempotencyKey: string) => request(`/bookings/${bookingId}/payments`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
+    waiveLateFee: (bookingId: string, installmentId: string, input: { reason: string }, idempotencyKey: string) =>
+      request(`/bookings/${bookingId}/installments/${installmentId}/waive`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
   },
   search: (q: string, signal?: AbortSignal) => request(`/search?${new URLSearchParams({ q })}`, { schema: searchSchema, signal }),
 };

@@ -1,10 +1,12 @@
+import { formatDateTime } from "../../dates";
 import type { AdminApi } from "../http";
 import type { BulkTarget, ListParams } from "../list";
-import type { BookingRow, BookingStatus, RoomPick } from "../schemas/booking";
+import type { BookingAction, BookingDetail, BookingRow, BookingStatus, Installment, RoomPick } from "../schemas/booking";
 import type { BulkResult } from "../schemas/bulk";
-import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, type BookingRecord } from "./db";
-import { day, minutesFromNow } from "./db/clock";
-import { listRows, mustFind, respond } from "./runtime";
+import { codeOf, db, familyOf, seatsBooked, tripOf, addHistory, checkVersion, newId, type BookingRecord, type InstallmentRecord } from "./db";
+import { day, minutesFromNow, now } from "./db/clock";
+import { invalid, listRows, mustFind, respond } from "./runtime";
+import { currentMockStaff } from "./session";
 
 /** Only these change by hand. Cancelling needs its own refund decision, one booking at a time (design 9.3). */
 const allowedStatuses: Record<BookingStatus, BookingStatus[]> = { held: ["expired"], expired: ["held"], confirmed: [], cancelled: [] };
@@ -52,6 +54,130 @@ export function toBookingRow(booking: BookingRecord): BookingRow {
     dietary: booking.health.dietary === "None" ? null : booking.health.dietary,
     createdAt: booking.createdAt,
     allowedStatuses: allowedStatuses[booking.status],
+  };
+}
+
+const EDIT_NAMES: Record<string, string> = {
+  name: "Name",
+  dateOfBirth: "Date of birth",
+  gender: "Gender",
+  nationality: "Nationality",
+  idNumber: "ID number",
+  grade: "Grade",
+  email: "Email",
+  phone: "Phone",
+  dietary: "Food needs",
+  medical: "Medical notes",
+  requests: "Special requests",
+};
+
+export const findBooking = (id: string) => mustFind(db().bookings, id, "this booking");
+
+export function installmentStatus(item: InstallmentRecord, booking: BookingRecord): Installment["status"] {
+  if (item.paidAt) return "paid";
+  // Nothing is late before the first payment. The hold is the deadline then.
+  if (booking.status === "held") return item.dueDate > day(0) ? "upcoming" : "due";
+  if (item.dueDate < day(0)) return "overdue";
+  return item.dueDate === day(0) ? "due" : "upcoming";
+}
+
+export function toBookingDetail(booking: BookingRecord): BookingDetail {
+  const { traveller, permission, document } = booking;
+  const { permissions } = currentMockStaff();
+  const can = (key: (typeof permissions)[number]) => permissions.includes(key);
+  const trip = tripOf(booking);
+  const family = familyOf(booking);
+  const payments = db().payments.filter((payment) => payment.bookingId === booking.id);
+  const unpaid = booking.installments.filter((item) => !item.paidAt);
+  const isWaitingForGuardian = permission.status === "awaiting_guardian" || permission.status === "awaiting_booker";
+  const active = isActive(booking);
+  const sum = (items: { amount: number }[]) => items.reduce((total, item) => total + item.amount, 0);
+  const allowed: [BookingAction, boolean][] = [
+    ["edit", can("bookings.manage")],
+    ["note", can("bookings.manage")],
+    // Payment waits until the slip is signed (WEB-54).
+    ["record_payment", can("payments.record") && active && unpaid.length > 0 && !isWaitingForGuardian],
+    ["waive_late_fee", can("payments.waive") && unpaid.some((item) => item.lateFee > 0)],
+    ["extend_hold", can("bookings.manage") && booking.status === "held"],
+    ["remind_payment", can("bookings.manage") && booking.status === "confirmed" && unpaid.length > 0],
+    ["remind_document", can("bookings.manage") && active && (document.status === "missing" || document.status === "rejected")],
+    ["cancel", can("payments.refund") && active],
+  ];
+  return {
+    id: booking.id,
+    code: codeOf(booking),
+    version: booking.version,
+    status: booking.status,
+    permission: permission.status,
+    createdAt: booking.createdAt,
+    holdExpiresAt: booking.status === "held" ? booking.holdExpiresAt : null,
+    trip: { id: trip.id, name: trip.basics.name, startDate: trip.basics.startDate, endDate: trip.basics.endDate, schoolName: trip.visibility.school?.name ?? null },
+    traveller: {
+      name: traveller.name,
+      dateOfBirth: traveller.dateOfBirth,
+      gender: traveller.gender,
+      nationality: traveller.nationality,
+      idNumber: traveller.idNumber,
+      email: traveller.email,
+      grade: traveller.grade,
+    },
+    booker: { familyId: family.id, name: family.name, email: family.email, phone: family.phone },
+    guardian: permission.guardian,
+    emergency: booking.emergency,
+    health: booking.health,
+    installments: booking.installments.map((item) => {
+      const payment = payments.find((entry) => entry.installmentId === item.id);
+      return {
+        id: item.id,
+        label: item.label,
+        amount: item.amount,
+        lateFee: item.lateFee,
+        waived: item.waived,
+        dueDate: item.dueDate,
+        status: installmentStatus(item, booking),
+        payment: payment
+          ? {
+              method: payment.method,
+              amount: payment.amount,
+              receivedAt: payment.receivedAt,
+              recordedBy: payment.recordedBy,
+              note: payment.note,
+              ...(can("finance.view") ? { cardFee: payment.cardFee } : {}),
+            }
+          : null,
+      };
+    }),
+    money: {
+      total: sum(booking.installments),
+      discount: booking.discount,
+      paid: sum(payments),
+      outstanding: active ? sum(unpaid) : 0,
+      lateFees: active ? unpaid.reduce((total, item) => total + item.lateFee, 0) : 0,
+    },
+    addons: booking.addons,
+    document: {
+      id: document.id,
+      status: document.status,
+      type: document.type,
+      submittedAt: document.submittedAt,
+      deadline: trip.documents.deadline,
+      rejectionReason: document.status === "rejected" ? (document.rejection?.reason ?? null) : null,
+    },
+    slip: {
+      signedBy: permission.signedBy,
+      signedAt: permission.signedAt,
+      termsVersion: permission.termsVersion,
+      guardianLink: permission.status === "awaiting_guardian" ? `https://tripit.example/sign/${booking.id}-mock` : null,
+    },
+    room: roomOf(booking),
+    roomName: null,
+    busSeat: null,
+    boardingCode: booking.status === "confirmed" ? codeOf(booking).replace("TP-", "TRP ") : null,
+    cancellationId: db().cancellations.find((item) => item.bookingId === booking.id && item.status === "requested")?.id ?? null,
+    notes: booking.notes,
+    messages: booking.messages.toReversed(),
+    history: booking.history.toReversed(),
+    allowedActions: allowed.filter(([, on]) => on).map(([action]) => action),
   };
 }
 
@@ -112,6 +238,52 @@ export const bookingsMock: AdminApi["bookings"] = {
           addHistory(booking, { action: "Food needs", before, after: booking.health.dietary });
         }
         return undefined;
+      },
+      { write: true },
+    ),
+  get: (id, signal) => respond(() => toBookingDetail(findBooking(id)), { signal }),
+  edit: (id, { version, reason, ...changes }) =>
+    respond(
+      () => {
+        const booking = findBooking(id);
+        checkVersion(booking, version);
+        const update = (target: object, next: object | null | undefined) => {
+          for (const [key, value] of Object.entries(next ?? {})) {
+            const record = target as Record<string, string>;
+            if (record[key] === value) continue;
+            // Health and ID numbers stay out of the history text, which more people can read.
+            const isPrivate = target === booking.health || key === "idNumber";
+            addHistory(booking, { action: EDIT_NAMES[key] ?? key, before: isPrivate ? null : record[key], after: isPrivate ? "Changed" : value, reason });
+            record[key] = value;
+          }
+        };
+        update(booking.traveller, changes.traveller);
+        update(booking.emergency, changes.emergency);
+        update(booking.health, changes.health);
+        if (booking.permission.guardian) update(booking.permission.guardian, changes.guardian);
+        return toBookingDetail(booking);
+      },
+      { write: true },
+    ),
+  addNote: (id, text) =>
+    respond(
+      () => {
+        const booking = findBooking(id);
+        booking.notes.unshift({ id: newId("note"), at: now(), by: currentMockStaff().user.name, text });
+        return toBookingDetail(booking);
+      },
+      { write: true },
+    ),
+  extendHold: (id, { version, hours, reason }) =>
+    respond(
+      () => {
+        const booking = findBooking(id);
+        checkVersion(booking, version);
+        if (booking.status !== "held" || !booking.holdExpiresAt) throw invalid("Only a held booking has a hold.");
+        const before = booking.holdExpiresAt;
+        booking.holdExpiresAt = new Date(Date.parse(before) + hours * 3_600_000).toISOString();
+        addHistory(booking, { action: "Hold", before: formatDateTime(before), after: formatDateTime(booking.holdExpiresAt), reason });
+        return toBookingDetail(booking);
       },
       { write: true },
     ),
