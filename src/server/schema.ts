@@ -22,6 +22,8 @@ export type StoredPhoto = { id: string; alt: string };
 export type StoredTerms = Terms & { fileId: string };
 export type StoredDocuments = Pick<Trip["documents"], "required" | "deadline" | "requireGuardian"> & { schoolTerms: StoredTerms | null };
 
+export type RefundPart = { transactionId: string; amount: number; state: "waiting" | "sent" | "done" };
+
 export const bookingStatus = pgEnum("booking_status", ["held", "confirmed", "cancelled", "expired"]);
 export const scope = pgEnum("scope", ["all", "assigned", "school", "own"]);
 export const staffStatus = pgEnum("staff_status", ["active", "invited", "inactive"]);
@@ -381,6 +383,8 @@ export const cancellations = pgTable(
     familyNote: text("family_note").notNull(),
     status: text("status").$type<CancellationStatus>().notNull().default("requested"),
     refund: jsonb("refund").$type<CancellationDetail["decision"]>(),
+    /** One entry for each Paymob transaction that gives money back. "sent" means nobody knows yet what became of it. */
+    refundParts: jsonb("refund_parts").$type<RefundPart[]>().notNull().default([]),
   },
   (table) => [uniqueIndex("cancellations_one_open").on(table.bookingId).where(sql`${table.status} in ('requested', 'processing', 'failed')`)],
 );
@@ -468,7 +472,7 @@ export const idempotencyKeys = pgTable("idempotency_keys", { key: text("key").pr
 /** Work for after a change is saved. It is written with the change, so neither happens without the other. */
 export const jobs = pgTable(
   "jobs",
-  { id: bigserial("id", { mode: "number" }).primaryKey(), kind: text("kind").$type<"revalidate" | "message">().notNull(), payload: jsonb("payload").$type<Record<string, unknown>>().notNull(), runAt: moment("run_at").notNull().defaultNow(), tries: integer("tries").notNull().default(0), error: text("error") },
+  { id: bigserial("id", { mode: "number" }).primaryKey(), kind: text("kind").$type<"revalidate" | "message" | "refund">().notNull(), payload: jsonb("payload").$type<Record<string, unknown>>().notNull(), runAt: moment("run_at").notNull().defaultNow(), tries: integer("tries").notNull().default(0), error: text("error") },
   (table) => [index("jobs_run").on(table.runAt)],
 );
 

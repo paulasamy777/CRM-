@@ -9,6 +9,8 @@ const mixedApi: AdminApi = {
   session: { ...httpApi.session, navCounts: mockApi.session.navCounts },
   trips: httpApi.trips,
   bookings: httpApi.bookings,
+  payments: httpApi.payments,
+  cancellations: httpApi.cancellations,
   directory: httpApi.directory,
   content: httpApi.content,
   settings: httpApi.settings,
