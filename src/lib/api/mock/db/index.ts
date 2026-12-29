@@ -3,6 +3,7 @@ import { conflict } from "../runtime";
 import { now } from "./clock";
 import { seedBookings } from "./bookings";
 import { seedCancellations, seedIssues, seedReceipts, seedStaff, seedTasksDone } from "./other";
+import { seedPlaces } from "./logistics";
 import { seedRequests } from "./requests";
 import { schools, seedTrips } from "./trips";
 import type { BookingRecord, FamilyRecord, HistoryRecord, TripRecord } from "./types";
@@ -20,6 +21,7 @@ function createDb() {
     cancellations: seedCancellations(bookings),
     receipts: seedReceipts(bookings),
     issues: seedIssues(bookings),
+    ...seedPlaces(bookings),
     staff: seedStaff(),
     tasksDone: seedTasksDone(),
   };

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
+import { BoardScreen } from "@/features/logistics/BoardScreen";
 import { requirePermission } from "@/lib/auth/guard";
 
 export const metadata: Metadata = { title: "Rooms" };
 
 export default async function RoomsPage() {
   await requirePermission("logistics.view");
-  return <PageHeader title="Rooms" />;
+  return <BoardScreen kind="rooms" />;
 }

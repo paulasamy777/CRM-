@@ -243,5 +243,22 @@ export function seedBookings(trips: TripRecord[]) {
       number += 1;
     });
   }
+  pairWithinGender(bookings);
   return { bookings, payments, families };
+}
+
+/** The generated pairs mix girls and boys, which the rooms screen would warn about everywhere. */
+function pairWithinGender(bookings: BookingRecord[]) {
+  const byId = new Map(bookings.map((booking) => [booking.id, booking]));
+  const mixed = bookings.filter((booking) => {
+    const friend = booking.roomPick ? byId.get(booking.roomPick) : undefined;
+    return friend?.roomPick === booking.id && friend.traveller.gender !== booking.traveller.gender;
+  });
+  for (const gender of ["female", "male"] as const) {
+    const pool = mixed.filter((booking) => booking.traveller.gender === gender);
+    for (let i = 0; i + 1 < pool.length; i += 2) {
+      pool[i].roomPick = pool[i + 1].id;
+      pool[i + 1].roomPick = pool[i].id;
+    }
+  }
 }

@@ -41,6 +41,7 @@ export const queryKeys = {
     detail: (id: string) => ["trips", "detail", id] as const,
     pairs: (id: string) => ["trips", "pairs", id] as const,
   },
+  board: (kind: string, tripId: string) => ["board", kind, tripId] as const,
   payments: {
     all: ["payments"] as const,
     list: (params: ListParams) => ["payments", "list", params] as const,
