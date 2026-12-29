@@ -32,6 +32,8 @@ function toForm(file: File, fields: Record<string, string> = {}): FormData {
 export const httpApi = {
   session: {
     signIn: (input: { email: string; password: string }) => request("/auth/login", { method: "POST", body: input, schema: nothing }),
+    /** From the link in an invitation. It works once. */
+    setPassword: (input: { token: string; password: string }) => request("/auth/set-password", { method: "POST", body: input, schema: nothing }),
     signOut: () => request("/auth/sign-out", { method: "POST", schema: nothing }),
     me: (signal?: AbortSignal) => request("/me", { schema: staffSessionSchema, signal }),
     savePreferences: (input: Partial<Preferences>) =>

@@ -26,6 +26,7 @@ What the CRM expects from the staff API. The source of truth is the code: `src/l
 | Method | Path | Answer | Notes |
 |---|---|---|---|
 | POST | `/auth/login` | `nothing` |  |
+| POST | `/auth/set-password` | `nothing` | From the link in an invitation. It works once. |
 | POST | `/auth/sign-out` | `nothing` |  |
 | GET | `/me` | `staffSessionSchema` |  |
 | PATCH | `/me/preferences` | `preferencesSchema` |  |
