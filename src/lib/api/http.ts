@@ -2,6 +2,7 @@ import { z } from "zod";
 import { toQuery, type ListParams } from "./list";
 import { bookingDetailSchema, bookingOptionsSchema, bookingPageSchema, type BookingEdit, type BookingPatch, type BulkStatusInput, type PaymentInput } from "./schemas/booking";
 import { bulkResultSchema } from "./schemas/bulk";
+import { documentDetailSchema, documentPageSchema, type Side } from "./schemas/document";
 import { nothing } from "./schemas/common";
 import { navCountsSchema, preferencesSchema, staffSessionSchema, type Preferences } from "./schemas/session";
 import { exportSchema, type ExportInput } from "./schemas/export";
@@ -67,6 +68,16 @@ export const httpApi = {
     extendHold: (id: string, input: { version: number; hours: number; reason: string }) => request(`/bookings/${id}/hold`, { method: "POST", body: input, schema: bookingDetailSchema }),
     bulkStatus: (input: BulkStatusInput) => request("/bookings/bulk", { method: "POST", body: { action: "status", ...input }, schema: bulkResultSchema }),
     options: (signal?: AbortSignal) => request("/bookings/options", { schema: bookingOptionsSchema, signal }),
+  },
+  documents: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/documents${toQuery(params)}`, { schema: documentPageSchema, signal }),
+    /** Every waiting upload, oldest first, for the one-by-one review. */
+    queue: (signal?: AbortSignal) => request("/documents/queue", { schema: z.object({ ids: z.array(z.string()) }), signal }),
+    get: (id: string, signal?: AbortSignal) => request(`/documents/${id}`, { schema: documentDetailSchema, signal }),
+    approve: (id: string, input: { version: number }) => request(`/documents/${id}/approve`, { method: "POST", body: input, schema: documentDetailSchema }),
+    /** The family gets the reason on WhatsApp and retakes only these sides (DSH-63, WEB-93). */
+    reject: (id: string, input: { version: number; reason: string; sides: Side[] }) => request(`/documents/${id}/reject`, { method: "POST", body: input, schema: documentDetailSchema }),
+    bulkApprove: (ids: string[]) => request("/documents/bulk", { method: "POST", body: { action: "approve", ids }, schema: bulkResultSchema }),
   },
   payments: {
     /** Always for the next unpaid installment, because they are paid in order (PAY-04). */

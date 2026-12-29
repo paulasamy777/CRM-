@@ -6,6 +6,8 @@ export const ROUTES: string[] = [
   "/requests/req-1",
   "/requests/req-8",
   "/id-review",
+  "/id-review/doc-10450",
+  "/id-review/doc-10452",
   "/payments",
   "/trips",
   "/bookings",

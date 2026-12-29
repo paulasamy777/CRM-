@@ -1,5 +1,6 @@
 import type { AdminApi } from "../http";
 import { bookingsMock } from "./bookings";
+import { documentsMock } from "./documents";
 import { exportsMock } from "./exports";
 import { overviewMock } from "./overview";
 import { remindersMock } from "./reminders";
@@ -14,6 +15,7 @@ export const mockApi: AdminApi = {
   session: sessionMock,
   exports: exportsMock,
   bookings: bookingsMock,
+  documents: documentsMock,
   overview: overviewMock,
   requests: requestsMock,
   payments: paymentsMock,
