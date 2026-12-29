@@ -39,9 +39,10 @@ describe("dates", () => {
   });
 
   it("shortens ranges inside one month", () => {
-    expect(formatDateRange("2027-03-12", "2027-03-14")).toBe("12 – 14 Mar");
-    expect(formatDateRange("2027-03-30", "2027-04-02")).toBe("30 Mar – 2 Apr");
-    expect(formatDateRange("2027-03-30", "2027-03-30")).toBe("30 Mar");
+    expect(formatDateRange("2027-03-12", "2027-03-14")).toBe("12 – 14 Mar 2027");
+    expect(formatDateRange("2027-03-30", "2027-04-02")).toBe("30 Mar – 2 Apr 2027");
+    expect(formatDateRange("2027-03-30", "2027-03-30")).toBe("30 Mar 2027");
+    expect(formatDateRange("2026-12-30", "2027-01-02")).toBe("30 Dec 2026 – 2 Jan 2027");
   });
 
   it("shows moments in Cairo time, in winter and in summer time", () => {

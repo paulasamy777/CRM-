@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageOf } from "../list";
 import { isoDate, isoDateTime, personRef, piastres } from "./common";
 
 /**
@@ -148,3 +149,58 @@ export const tripSchema = z.object({
   visibility: visibilitySchema,
 });
 export type Trip = z.infer<typeof tripSchema>;
+
+/** The names of the seven sections, in the order of the editor. They are also the addresses and the API paths. */
+export const tripSectionSchema = z.enum(["basics", "itinerary", "pricing", "payments", "documents", "room", "visibility"]);
+export type TripSection = z.infer<typeof tripSectionSchema>;
+export type TripPatch = { [S in TripSection]: Partial<Trip[S]> };
+
+export const tripMissingSchema = z.object({ section: tripSectionSchema, message: z.string() });
+export type TripMissing = z.infer<typeof tripMissingSchema>;
+
+export const tripActionSchema = z.enum(["edit", "publish", "unpublish", "archive", "restore"]);
+export type TripAction = z.infer<typeof tripActionSchema>;
+
+export const tripDetailSchema = tripSchema.extend({
+  /** What the trip still needs before it can be on the site. */
+  missing: z.array(tripMissingSchema),
+  allowedActions: z.array(tripActionSchema),
+  /** The page on the public site, null while it is not there. */
+  siteUrl: z.string().nullable(),
+  /** Of the travellers who booked. */
+  slipsSigned: z.number().int(),
+});
+export type TripDetail = z.infer<typeof tripDetailSchema>;
+
+export const tripRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  destination: z.string(),
+  startDate: isoDate,
+  endDate: isoDate,
+  status: tripStatusSchema,
+  cover: photoSchema.nullable(),
+  schoolName: z.string().nullable(),
+  seats: z.number().int(),
+  seatsBooked: z.number().int(),
+  collected: piastres,
+  managerName: z.string().nullable(),
+});
+export type TripRow = z.infer<typeof tripRowSchema>;
+export const tripPageSchema = pageOf(tripRowSchema);
+
+export const tripOptionsSchema = z.object({
+  schools: z.array(personRef.extend({ code: z.string() })),
+  managers: z.array(personRef),
+  reviewers: z.array(personRef),
+  destinations: z.array(z.string()),
+});
+export type TripOptions = z.infer<typeof tripOptionsSchema>;
+
+/** Room picks of a trip (DSH-88). */
+export const tripPairsSchema = z.object({
+  matched: z.array(z.object({ id: z.string(), names: z.tuple([z.string(), z.string()]) })),
+  waiting: z.array(z.object({ id: z.string(), name: z.string(), friend: z.string() })),
+  none: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type TripPairs = z.infer<typeof tripPairsSchema>;

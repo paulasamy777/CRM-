@@ -12,7 +12,15 @@ import { reminderPreviewSchema, type ReminderInput } from "./schemas/reminder";
 import { requestDetailSchema, requestOptionsSchema, requestPageSchema, type ConvertInput, type LeadInput, type QuoteInput, type RequestStage } from "./schemas/request";
 import { savedViewSchema, savedViewsSchema, type SavedViewInput } from "./schemas/saved-view";
 import { searchSchema } from "./schemas/search";
+import { photoSchema, tripDetailSchema, tripOptionsSchema, tripPageSchema, tripPairsSchema, type TripAction, type TripPatch, type TripSection } from "./schemas/trip";
 import { request } from "./request";
+
+function toForm(file: File, fields: Record<string, string> = {}): FormData {
+  const form = new FormData();
+  form.set("file", file);
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  return form;
+}
 
 /** The staff API (SRS 7.4). One entry per resource. The mock implements the same shape. */
 export const httpApi = {
@@ -93,6 +101,22 @@ export const httpApi = {
     record: (bookingId: string, input: PaymentInput, idempotencyKey: string) => request(`/bookings/${bookingId}/payments`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
     waiveLateFee: (bookingId: string, installmentId: string, input: { reason: string }, idempotencyKey: string) =>
       request(`/bookings/${bookingId}/installments/${installmentId}/waive`, { method: "POST", body: input, idempotencyKey, schema: bookingDetailSchema }),
+  },
+  trips: {
+    list: (params: ListParams, signal?: AbortSignal) => request(`/trips${toQuery(params)}`, { schema: tripPageSchema, signal }),
+    options: (signal?: AbortSignal) => request("/trips/options", { schema: tripOptionsSchema, signal }),
+    create: (input: { name: string; destination: string; startDate: string; endDate: string }) => request("/trips", { method: "POST", body: input, schema: z.object({ id: z.string() }) }),
+    get: (id: string, signal?: AbortSignal) => request(`/trips/${id}`, { schema: tripDetailSchema, signal }),
+    /** Each section saves on its own, with only the fields that changed. */
+    save: <S extends TripSection>(id: string, section: S, input: { version: number; values: TripPatch[S] }) =>
+      request(`/trips/${id}/${section}`, { method: "PATCH", body: { version: input.version, ...input.values }, schema: tripDetailSchema }),
+    setStatus: (id: string, input: { version: number; action: Exclude<TripAction, "edit"> }) => request(`/trips/${id}/${input.action}`, { method: "POST", body: { version: input.version }, schema: tripDetailSchema }),
+    /** Stores the file. Saving the section puts it on the trip. */
+    uploadPhoto: (id: string, file: File) => request(`/trips/${id}/photos`, { method: "POST", body: toForm(file), schema: photoSchema }),
+    /** New terms are a new version. Slips that are already signed keep the old one. */
+    uploadTerms: (id: string, input: { version: number; file: File }) => request(`/trips/${id}/school-terms`, { method: "POST", body: toForm(input.file, { version: String(input.version) }), schema: tripDetailSchema }),
+    termsUrl: (id: string, kind: "agency" | "school") => request(`/trips/${id}/terms/${kind}`, { schema: z.object({ url: z.string() }) }),
+    pairs: (id: string, signal?: AbortSignal) => request(`/trips/${id}/pairs`, { schema: tripPairsSchema, signal }),
   },
   cancellations: {
     list: (params: ListParams, signal?: AbortSignal) => request(`/cancellations${toQuery(params)}`, { schema: cancellationPageSchema, signal }),
