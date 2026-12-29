@@ -80,6 +80,7 @@ jobs:
       NEXT_PUBLIC_USE_MOCK: "false"
       DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
       DEMO_PASSWORD: a-demo-password
+      FILE_SECRET: only-for-this-check-0123456789abcdef
     steps:
       - uses: actions/checkout@v5
         with:
