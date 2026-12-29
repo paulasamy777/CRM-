@@ -7,7 +7,7 @@ import { lockAccess, roleManagers } from "./access";
 import { addAudit } from "./audit";
 import { db, type Executor, type Tx } from "./db";
 import { conflict, invalid, notFound } from "./errors";
-import { roles, staffUsers } from "./schema";
+import { families, roles, staffUsers } from "./schema";
 import type { Staff } from "./session";
 
 const SCOPES: Record<Scope, string> = { all: "Every trip", assigned: "Only trips given to them", school: "Their own school", own: "Their own bookings" };
@@ -21,8 +21,14 @@ export async function listRoles(tx: Executor = db()): Promise<Role[]> {
     .leftJoin(staffUsers, and(eq(staffUsers.roleId, roles.id), ne(staffUsers.status, "inactive")))
     .groupBy(roles.id)
     .orderBy(roles.position);
-  // Families and coordinators are counted once they have accounts, in phase 3.
-  return rows.map(({ role: { id, version, name, isDefault, scope, permissions, locked, usesCrm }, people }) => ({ id, version, name, isDefault, scope, permissions, locked, people, usesCrm }));
+  // Families and coordinators are no staff: they have accounts on the website.
+  const [website] = await tx
+    .select({
+      own: count(),
+      school: sql<number>`count(*) filter (where ${families.emailConfirmed} and exists (select 1 from schools, jsonb_array_elements(schools.coordinators) as person where lower(person->>'email') = ${families.email}))`.mapWith(Number),
+    })
+    .from(families);
+  return rows.map(({ role: { id, version, name, isDefault, scope, permissions, locked, usesCrm }, people }) => ({ id, version, name, isDefault, scope, permissions, locked, people: scope === "own" || scope === "school" ? website[scope] : people, usesCrm }));
 }
 
 async function roleOf(tx: Executor, id: string): Promise<Role> {

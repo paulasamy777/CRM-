@@ -1,0 +1,49 @@
+# The CRM, its API and the database on one server. See docs/deploy.md.
+# Settings come from .env next to this file, or from the settings of Dokploy.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tripit
+      POSTGRES_DB: tripit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tripit"]
+      interval: 5s
+      retries: 20
+  crm:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://tripit:${POSTGRES_PASSWORD}@db:5432/tripit
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN}
+      WEBSITE_ORIGIN: ${WEBSITE_ORIGIN:?Set WEBSITE_ORIGIN}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?Set REVALIDATE_SECRET}
+      FILE_SECRET: ${FILE_SECRET:?Set FILE_SECRET}
+      FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-}
+      FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      TEST_SERVICES: ${TEST_SERVICES:-false}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      PAYMOB_SECRET_KEY: ${PAYMOB_SECRET_KEY:-}
+      PAYMOB_PUBLIC_KEY: ${PAYMOB_PUBLIC_KEY:-}
+      PAYMOB_HMAC_SECRET: ${PAYMOB_HMAC_SECRET:-}
+      PAYMOB_INTEGRATION_IDS: ${PAYMOB_INTEGRATION_IDS:-}
+      CARD_FEE_PERCENT: ${CARD_FEE_PERCENT:-2.75}
+      CARD_FEE_FIXED: ${CARD_FEE_FIXED:-300}
+    volumes:
+      - uploads:/data/uploads
+volumes:
+  db:
+  uploads:

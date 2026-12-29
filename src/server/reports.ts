@@ -33,6 +33,9 @@ function tally() {
 const monthOf = (date: string) => `${date.slice(0, 7)}-01`;
 const sum = (items: readonly { amount: number }[]) => items.reduce((total, item) => total + item.amount, 0);
 
+/** Money that really went back. */
+export const isSent = ({ refund }: { refund: (typeof cancellations.$inferSelect)["refund"] }) => refund !== null && refund.amount > 0 && refund.failure === null;
+
 /** DSH-120: live numbers for the days of the date filter. */
 export async function getReport(staff: Staff, kind: ReportKind, { from, to }: Pick<ListParams, "from" | "to">): Promise<Report> {
   const within = (moment: Date | string) => {
@@ -48,7 +51,6 @@ export async function getReport(staff: Staff, kind: ReportKind, { from, to }: Pi
   const seated = all.filter(({ row }) => isActive(row));
   const byId = new Map(all.map((booking) => [booking.row.id, booking]));
   const decided = kind === "refunds" || kind === "revenue" ? (await db().select().from(cancellations)).filter((item) => item.refund && byId.has(item.bookingId) && within(item.refund.at)) : [];
-  const isSent = (item: (typeof decided)[number]) => item.refund!.amount > 0 && item.refund!.failure === null;
 
   switch (kind) {
     case "revenue": {

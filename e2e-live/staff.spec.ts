@@ -72,3 +72,13 @@ test("an invitation is refused while email is not set up, and an old link says s
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page.getByText("This link has expired or was already used.")).toBeVisible();
 });
+
+test("the list is downloaded as Excel and PDF (DSH-45)", async ({ page }) => {
+  await signIn(page, "admin@example.com", "/bookings");
+  for (const name of [/Excel/, /PDF/]) {
+    await page.getByRole("button", { name: "Export" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name }).click();
+    expect((await download).suggestedFilename()).toMatch(/^tripit-bookings-.+\.(xlsx|pdf)$/);
+  }
+});

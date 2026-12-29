@@ -233,23 +233,61 @@ Needs `field.use`. A role with the scope "assigned" gets a 404 for trips of othe
 
 The website reads `GET /me/trips/{id}/moments` (`updates`, `photos`, `photoConsent`) and saves `PUT /me/trips/{id}/photo-consent`. A photo with `consent: false` is the small copy, never the real one.
 
-## To agree with the owner and the backend
+## Website API
 
-- **Estimate rules**: the CRM follows the approved screen: one base price for a destination, length and group size, plus percentages. The website still calculates a price per student per day in group bands. Pick one model before going live. If two rules in use cover a trip, the CRM takes the one with a group size over "Any size".
-- **Permission names**: the list is in `src/lib/auth/permissions.ts`. It is a proposal until the backend confirms it.
-- **School coordinator and Family roles**: the Roles page shows them and can rename them. Their website permissions have no keys yet, so the matrix is hidden for them.
-- **Refunds by hand**: money paid by InstaPay or cash is refunded outside the system and only recorded here. A booking paid both ways gets one refund with one method.
-- **New price or plan**: it counts for new bookings only. The difference goes to the last fixed installment, on the server too.
-- **School code**: it is unique. Changing it does not change trips that already exist.
-- **Family email**: staff cannot change it, because the family signs in with it.
+Base path `/api/v1`, for the public website only (CORS). The family sends `Authorization: Bearer <token>`. The shapes are the types in `src/types` of the website repository, and its `contract.test.ts` checks them. Money, days, times and errors follow the rules above.
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/site` | Contact, online flag, FAQ, stats, partner schools, gallery and films. |
+| GET | `/trips`, `/trips/{slug}` | `?school=CODE` adds the trips of that school. |
+| POST | `/trips/resolve-code` | 404 `invalid_code`. |
+| GET | `/plan-requests/estimate-rules` | What the live price of Plan a Trip is worked out from. |
+| POST | `/plan-requests` | Idempotency-Key. Makes a request in the CRM and emails the addresses in Settings. |
+| GET, POST | `/quotes/{key}` | The school reads, approves or asks for changes. |
+| POST | `/auth/signup`, `/auth/login`, `/auth/sign-out` | 429 after too many tries. |
+| POST | `/auth/password/forgot`, `/reset`, `/setup/code`, `/setup` | A 6-digit code by email, or by WhatsApp for accounts with a phone only. |
+| GET, PATCH | `/me` | A new email has to be confirmed again. |
+| POST | `/me/password`, `/me/email/code`, `/me/email/confirm` | A new password signs out every other session. |
+| POST | `/bookings` | 409 `duplicate_student`, `sold_out` or `booking_closed`. Holds the seats. |
+| POST | `/bookings/{id}/slip` | The signature of the booker, and the guardian when the trip needs one. |
+| GET, POST | `/sign/{token}`, `/sign/{token}/code` | The guardian. A second signature changes nothing. |
+| GET | `/bookings/{id}/review` | What is due now. |
+| POST | `/bookings/{id}/pay` | `settle: next or balance`, Idempotency-Key. Answers `redirectUrl` of Paymob. |
+| GET | `/payments/{id}/status` | Only a signed callback, or asking Paymob from the server, makes it `paid` (PAY-09). |
+| POST | `/payments/{id}/receipt` | A photo of an InstaPay transfer for staff to check. |
+| GET | `/me/trips`, `/me/trips/{id}` | The id of a booking, of a checkout, or a TP code. A coordinator sees the bookings of their school with `canManage: false`. |
+| GET | `/me/trips/{id}/receipt` | A link to the PDF that works for 5 minutes. |
+| GET, PUT | `/me/trips/{id}/moments`, `/photo-consent` | News and album of the trip (see Trip-day app). |
+| POST | `/me/trips/{id}/cancel-request` | Records it. Staff decide the refund. |
+| POST | `/bookings/{id}/documents`, `/room-pick` | A side of an ID or passport, and the friend for the room. |
+
+`POST /api/paymob/callback` takes what the shared route of Ticket Tribe forwards (PAY-10). It checks the signature, and the same transaction counts once. `GET` on the same address sends the family back to the website and never marks anything paid.
+
+## Decided while building
+
+- **Estimate**: the website uses the model of the CRM: one base price for a destination, length and group size, plus percentages, shown as a range.
+- **Held bookings**: travellers of one checkout are one booking with one payment. After the first payment each has a booking, a pass and a code of their own.
+- **Discounts** come off the last installments, and add-ons are paid with the first one. When the sibling and pay-in-full discounts do not add up, the family gets the better one.
+- **Late payment**: money that arrives after the hold ran out confirms the booking when a seat is free. If not, it becomes a payment issue.
+- **Paymob refund with no answer** is never sent a second time by itself. Staff see it and decide.
+- **School code**: a trip keeps its own code. Changing the code of a school does not change trips that already exist.
+- **Coordinators** are the emails on the page of a school. The person needs a website account with that email, confirmed. They see who goes and what is missing, never an ID number or health.
+- **Photo consent** is off until the family turns it on in My trips.
+- **Refunds by hand**: money paid by InstaPay or cash is refunded outside the system and only recorded here.
+- **New price or plan**: it counts for new bookings only. The difference goes to the last fixed installment.
+- **Family email**: only the family can change it, because they sign in with it.
 - **Trip manager**: a trip has one manager. Giving it to someone on the Team page takes it from the other person.
-- **Turning off access**: it also has to end the open sessions of that person.
+- **Turning off access** ends the open sessions of that person.
 - **Girls and boys in one room**: a warning, not a block.
-- **ID and slip ZIP**: `GET` or `POST /exports/documents` with `format=zip` needs `documents.review` and `exports.run`, holds a manifest, and is written to the audit log.
-- **Shorter document retention**: it deletes photos of older trips sooner, and cannot be undone.
+- **ID and slip ZIP** needs `documents.review` and `exports.run`, holds a manifest, and is written to the audit log.
+- **Shorter document retention** deletes photos of older trips sooner, and cannot be undone.
 
-## Going live
+## Still open
 
-Move one resource at a time, as in section 14.2 of the design: agree the shape, update the schema, make the mock pass it, then switch that resource to the real API and run the same browser tests.
+- The card fee is 2.75% and EGP 3 until the owner gives the rate of the Paymob contract (`CARD_FEE_PERCENT`, `CARD_FEE_FIXED`).
+- WhatsApp only delivers messages that a business starts when Meta approved the text as a template. Until then they can fail with an error on the booking.
+- Nothing reads the text of an ID photo, so staff check every ID by hand and "Approve matching" finds none.
+- Wallet passes, Suppliers and the For schools page wait for the owner (SRS, open points).
 
-`NEXT_PUBLIC_USE_MOCK=mixed` uses the real API for the resources in `mixedApi` (`src/lib/api/index.ts`) and mock data for the rest. `npm run test:live` tests those in a browser, on a real database.
+[docs/deploy.md](deploy.md) says how to put it on a server.

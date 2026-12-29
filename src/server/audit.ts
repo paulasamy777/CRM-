@@ -4,7 +4,7 @@ import { AUDIT_AREAS, type AuditRow } from "@/lib/api/schemas/admin";
 import type { Page } from "@/lib/api/list";
 import { db, type Executor } from "./db";
 import { cairoDay, contains, readList } from "./list";
-import { auditLog, staffUsers, trips } from "./schema";
+import { auditLog, bookings, staffUsers, trips } from "./schema";
 import type { Staff } from "./session";
 
 /** The name for changes nobody made by hand, such as an expired hold. */
@@ -21,6 +21,7 @@ export async function listAudit(staff: Staff, request: Request): Promise<Page<Au
   const { q, sort, page, pageSize, from, to, values } = readList(request);
   const [people, areas, records] = [values("person"), values("area"), values("record")];
   const day = cairoDay(auditLog.at);
+  const own = db().select({ id: trips.id }).from(trips).where(eq(trips.managerId, staff.user.id));
   const tests: (SQL | undefined)[] = [
     q ? or(contains(auditLog.recordLabel, q), contains(auditLog.action, q), contains(auditLog.reason, q)) : undefined,
     people.length ? inArray(auditLog.by, people) : undefined,
@@ -28,8 +29,8 @@ export async function listAudit(staff: Staff, request: Request): Promise<Page<Au
     records.length ? inArray(auditLog.recordId, records) : undefined,
     from ? gte(day, from) : undefined,
     to ? lte(day, to) : undefined,
-    // Someone who only sees their trips only sees what happened to them. Bookings join in phase 3.
-    staff.scope === "assigned" ? and(eq(auditLog.area, "trip"), inArray(auditLog.recordId, db().select({ id: trips.id }).from(trips).where(eq(trips.managerId, staff.user.id)))) : undefined,
+    // Someone who only sees their trips only sees what happened to those trips and their bookings.
+    staff.scope === "assigned" ? or(and(eq(auditLog.area, "trip"), inArray(auditLog.recordId, own)), and(eq(auditLog.area, "booking"), inArray(auditLog.recordId, db().select({ id: bookings.id }).from(bookings).where(inArray(bookings.tripId, own))))) : undefined,
   ];
   const where = and(...tests);
   const order = sort === "at" ? [asc(auditLog.at), asc(auditLog.seq)] : [desc(auditLog.at), desc(auditLog.seq)];
