@@ -15,7 +15,7 @@ import { newId } from "./ids";
 import { auditLog, bookingNotes, bookings, cancellations, documents, families, installments, messages, orders, payments, places, schools, trips, units } from "./schema";
 import { can, type Staff } from "./session";
 import { getSettings } from "./settings";
-import { seatsByTrip, tripScope, TAKES_SEAT } from "./trips";
+import { seatsByTrip, seatsChanged, tripScope, TAKES_SEAT } from "./trips";
 
 type PaymentRow = typeof payments.$inferSelect;
 export type BookingInstallment = typeof installments.$inferSelect & { status: Installment["status"]; payment: PaymentRow | null };
@@ -367,6 +367,7 @@ export async function lockSeats(tx: Tx, tripId: string): Promise<number> {
 export async function setStatus(tx: Tx, by: Staff | null, booking: LoadedBooking, status: BookingStatus, reason: string): Promise<void> {
   await tx.update(bookings).set({ status, holdExpiresAt: null }).where(eq(bookings.id, booking.row.id));
   if (status === "expired" || status === "cancelled") await release(tx, booking.row.id);
+  if (isActive({ status }) !== isActive(booking.row)) await seatsChanged(tx, booking.row.tripId);
   await addHistory(tx, by, booking, { action: "Status", before: STATUS[booking.row.status], after: STATUS[status], reason });
 }
 

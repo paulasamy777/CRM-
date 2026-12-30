@@ -20,7 +20,7 @@ import { roomState } from "./rooms";
 import { bookings, documents, files, installments, orders, trips } from "./schema";
 import { newToken } from "./secrets";
 import { getSettings } from "./settings";
-import { agencyTerms, loadTrips, type LoadedTrip } from "./trips";
+import { agencyTerms, loadTrips, seatsChanged, type LoadedTrip } from "./trips";
 
 /** People on the website read their number the way they write it. */
 const localPhone = (phone: string) => phone.replace(/^\+20/, "0");
@@ -298,6 +298,7 @@ export async function createBooking(family: Family, input: BookingInput) {
         await tx.insert(documents).values({ id: newId("doc"), bookingId, status: papers.required ? "missing" : "not_required", type: traveller.idType });
         await addHistory(tx, familyName(family), { row }, { action: "Booked on the website", after: formatEgp(sum(plan.map((item) => item.amount))) });
       }
+      await seatsChanged(tx, id);
     }),
     () => duplicate(0, "This traveller is already booked on this trip. Don't pay again."),
   );
