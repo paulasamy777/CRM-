@@ -218,6 +218,12 @@ async function lockTrip(tx: Tx, staff: Staff, id: string, version: number): Prom
 const touched = () => ({ version: sql`${trips.version} + 1`, updatedAt: sql`now()` });
 const tagsOf = (slug: string) => ["trips", "site", `trip:${slug}`];
 
+/** The website shows the free seats, so it hears about each one that is taken or given back. */
+export async function seatsChanged(tx: Tx, tripId: string): Promise<void> {
+  const [trip] = await tx.select({ slug: trips.slug }).from(trips).where(and(eq(trips.id, tripId), eq(trips.status, "published")));
+  if (trip) await refreshWebsite(tx, tagsOf(trip.slug));
+}
+
 /** The rules that hold whatever the screen allows. */
 async function check(tx: Tx, trip: NewTrip, seatsBooked: number) {
   const { basics, pricing, payments: pay, documents, visibility } = trip;

@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { httpApi as api } from "@/lib/api/http";
 import type { Trip } from "@/lib/api/schemas/trip";
 import { addDays, cairoDate } from "@/lib/dates";
+import { expireHolds } from "@/server/bookings";
 import { db } from "@/server/db";
 import { runJobs } from "@/server/jobs";
-import { bookings, families, schools, trips } from "@/server/schema";
+import { bookings, families, jobs, schools, trips } from "@/server/schema";
 import * as whatsapp from "@/server/whatsapp";
 import { url, useRealApi } from "../../admin/tests/browser";
 import { website } from "./website";
@@ -55,6 +56,16 @@ describe.skipIf(!url)("booking on the website", () => {
     expect((await api.bookings.get(rows[0].id)).history).toMatchObject([{ action: "Booked on the website", by: "Hala Mostafa" }]);
     expect(await get("/me/trips")).toMatchObject([{ id: body.id }]);
     expect(await get(`/me/trips/${body.code}`)).toMatchObject({ id: body.id });
+  });
+
+  it("tells the website when a seat is taken and when it is free again", async () => {
+    const told = async () => (await db().delete(jobs).where(eq(jobs.kind, "revalidate")).returning()).map((job) => job.payload.tags);
+    await told();
+    const { body } = await book();
+    expect(await told()).toEqual([["trips", "site", `trip:${SOKHNA}`]]);
+    await db().update(bookings).set({ holdExpiresAt: new Date(0) }).where(eq(bookings.id, body.travellers[0].id));
+    await expireHolds();
+    expect(await told()).toEqual([["trips", "site", `trip:${SOKHNA}`]]);
   });
 
   it("asks for an account, and keeps every family to its own bookings", async () => {
